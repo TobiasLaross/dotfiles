@@ -60,38 +60,37 @@ Features are tracked in `~/.claude/features/`. The folder and all files are crea
 `/feature-plan` — do not create feature folders manually. When the user runs the skill,
 it handles naming, folder creation, discovery, criteria drafting, and review.
 
-### Three implementation flows
+### Two flows
 
-All flows start with `/feature-plan`, which creates `story.md` and seeds
-`design.md`. `story.md` contains the user story, discovery decisions,
-acceptance criteria (reviewed and revised by a subagent for full story
-coverage), repos involved, and any open questions. `design.md` is a living
-log of implementation-level design decisions (architecture, chosen patterns,
-rejected alternatives with rationale) and is appended to by the
-implementation, review, and fix flows as decisions get made. After planning,
-the user chooses an implementation path:
-
-- **Ralph** (`/feature-plan` → `/ralph`): True Ralph Wiggum loop. Same prompt piped to
-  the agent every iteration. The agent sees its previous work through the filesystem
-  and decides what to do next. No pre-decomposed tasks. Best for greenfield work where
-  the agent should have full autonomy.
-- **Feature flow** (`/feature-plan` → `/feature-implement` → review → fix → done):
-  Interactive implementation in a single session. The agent reads `story.md` and
-  implements using its own judgment for task ordering. Tracks progress via
-  acceptance criteria checkboxes in `story.md`. Best for hands-on implementation
-  where the user wants to guide decisions.
 - **Auto** (`/feature-auto`): End-to-end autonomous flow orchestrated from the
   current session. Runs `/feature-plan` for the interactive story + Q&A, then
   subagents handle implementation, the review/fix loop (until no criterion has
   `Action Required` checked, capped at 3 rounds), linters, the full test suite
   with coverage top-up (≥95% on feature files), and PR creation for every repo
-  involved. Does **not** invoke `/feature-done` — the user archives after the
+  involved. Does **not** invoke `/feature-done`: the user archives after the
   PRs merge. Best when the user wants a hands-off plan-to-PR flow and is happy
   to delegate review triage.
+- **Lite** (`/feature-lite`): Confirms the user story, runs a discovery Q&A with
+  a recommended answer per question, then implements directly in the session.
+  No feature folder, no `story.md` or `design.md`, no acceptance criteria and no
+  review pass. Best when a wrong reading would cost real work but the user
+  wants to be coding in minutes.
+
+Auto starts with `/feature-plan`, which creates `story.md` and seeds
+`design.md`. `story.md` contains the user story, discovery decisions,
+acceptance criteria (reviewed and revised by a subagent for full story
+coverage), repos involved, and any open questions. `design.md` is a living
+log of implementation-level design decisions (architecture, chosen patterns,
+rejected alternatives with rationale) and is appended to by the
+implementation, review, and fix steps as decisions get made.
+
+`/feature-plan`, `/feature-implement`, `/feature-code-review` and
+`/feature-code-fix` are the steps Auto runs. Each can still be invoked by
+itself, for example to review or fix a feature after the fact.
 
 ### Shared planning
 
-`/feature-plan` is the single entry point for all flows. It produces two
+`/feature-plan` is the entry point for the Auto flow. It produces two
 artifacts:
 - `story.md` — user story, discovery decisions, acceptance criteria (with
   `Implemented`/`Reviewed`/`Action Required` tracking), repos involved, and
@@ -110,7 +109,7 @@ design intent of the feature; the implementation agent decides *how* to build th
 Each acceptance criterion in `story.md` has three nested checkboxes, each
 owned by a different flow:
 
-- **Implemented** — checked by `/feature-implement` or `/ralph`
+- **Implemented** — checked by `/feature-implement`
   when the behavior is in the code.
 - **Reviewed** — checked by the `/feature-code-review` Behavior Verification
   sub-agent per criterion it covers.
@@ -129,7 +128,6 @@ checked and `Action Required` is unchecked.
 - Active features live in `~/.claude/features/<name>/`
 - Completed features move to `~/.claude/features/done/<name>/`
 - All related md files for a feature go in its folder
-- Ralph loop files (`PROMPT.md`) also live in the feature folder
 
 If a feature folder already exists, you may read its files to resume context across
 sessions.
@@ -180,8 +178,8 @@ reads this table to clean up all worktrees.
   (Step 8b). Worktrees are created by default for all repos involved in the
   feature. To skip worktree creation, the user must explicitly request no
   worktrees in the initial prompt.
-- `/feature-implement` and `/ralph` detect `> Worktree: true` in
-  `story.md` and **skip branch creation** — the worktree is already on the
+- `/feature-implement` detects `> Worktree: true` in
+  `story.md` and **skips branch creation** — the worktree is already on the
   correct branch.
 - `/feature-done` **cleans up** the worktree after archiving: removes the git
   worktree, deletes the directory, prunes stale worktree refs, and kills the

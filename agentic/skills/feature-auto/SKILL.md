@@ -58,7 +58,7 @@ test runs, coverage top-up, commits, and PR creation are handled by
 subagents **orchestrated from this session**. Worktrees are created by
 `/feature-plan`; subagents operate on the worktree paths via absolute paths.
 The orchestrator does not change its cwd, and no secondary `claude -p`
-session is spawned (unlike `/ralph`).
+session is spawned.
 
 **This skill does NOT run `/feature-done`.** The feature folder stays in
 `~/.claude/features/<name>/` until the user runs `/feature-done` after the

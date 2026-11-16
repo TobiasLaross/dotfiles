@@ -85,7 +85,7 @@ WORK="$HOME/Developer/work"
 DOTFILES="$HOME/dotfiles"
 ```
 
-Notable aliases: `vim` → `nvim`, `sess` → `scripts/sessionizer.sh`, `ralph` → `scripts/ralph.sh`, git shortcuts (`gcb`, `gcm`, `gcd`, `gd`, `gds`), `brewski` (brew update+cleanup), `reload`.
+Notable aliases: `vim` → `nvim`, `sess` → `scripts/sessionizer.sh`, git shortcuts (`gcb`, `gcm`, `gcd`, `gd`, `gds`), `brewski` (brew update+cleanup), `reload`.
 
 Lazy-loaded: `gcloud`/`bq`/`gsutil` (GCP SDK), `nvm`.
 
@@ -109,15 +109,6 @@ Additional functions in `zsh/config/functions.zsh`:
 - Lowers `KeyRepeat` and `InitialKeyRepeat` below the System Settings minimums
 - Idempotent; run once per machine, then log out/in for changes to take effect
 - Not wired into `symlinks.sh` — it's a one-shot, not a config refresh
-
-**`ralph.sh`** — true Ralph Wiggum loop runner:
-- Runs `claude -p --dangerously-skip-permissions` in a loop, same PROMPT.md every iteration
-- No pre-decomposed tasks — agent decides what to work on each iteration
-- Reads working directory from `story.md`, auto-cds into the repo
-- Shows iteration count each loop
-- Max iteration cap (default 50, configurable via second arg)
-- Exits and archives to `~/.claude/features/done/` when `RALPH_DONE` appears in `progress.md`
-- Usage: `ralph <name> [max-iterations]` (run `/feature-plan` then `/ralph` first)
 
 ### Aerospace (`aerospace/`)
 
@@ -156,9 +147,9 @@ opencode auto-discovers skills from `~/.claude/skills/` (it scans `~/.claude` fo
 
 | Skill | Description |
 |-------|-------------|
-| `/feature-plan` | Discovery Q&A, draft story with subagent-reviewed acceptance criteria — shared entry point for all three flows |
-| `/feature-implement` | Implement directly from story.md (interactive) |
-| `/ralph` | True Ralph Wiggum loop (same prompt every iteration, agent decides what to do) |
+| `/feature-plan` | Discovery Q&A, draft story with subagent-reviewed acceptance criteria — entry point for the auto flow |
+| `/feature-implement` | Implement directly from story.md (a step of the auto flow, also usable alone) |
+| `/feature-lite` | Confirm the story, run discovery Q&A, then implement in the session. No feature folder, criteria or review pass. |
 | `/feature-auto` | End-to-end autonomous flow: plan (interactive story + Q&A) → implement → review/fix → lint/tests/coverage → PRs. Skips `/feature-done`. |
 | `/feature-code-review` | Review implemented feature code, delegates to /review-code |
 | `/feature-code-fix` | Apply fixes from review findings, mark criteria as reviewed |
@@ -174,11 +165,9 @@ opencode auto-discovers skills from `~/.claude/skills/` (it scans `~/.claude` fo
 
 **Global instructions** (`agentic/CLAUDE.md`) define:
 - Shared planning via `/feature-plan` (discovery, story with subagent-reviewed acceptance criteria)
-- Three implementation flows: ralph (autonomous Ralph
-  Wiggum loop), feature (interactive), and auto (plan-to-PR orchestrated from the
-  current session, skips `/feature-done`)
+- Two flows: auto (plan-to-PR orchestrated from the current session, skips
+  `/feature-done`) and lite (story and Q&A, then straight to code)
 - Feature lifecycle under `~/.claude/features/` (active → `done/`)
-- Ralph loop files live alongside feature files in `~/.claude/features/<name>/`
 - Git worktrees for feature isolation (optional, offered during `/feature-plan`)
 - Repo context workflow: read `~/.claude/repo-context/<repo>.md` before source code
 - Work repos live in `~/Developer/work/`; personal repos in `~/Developer/personal/`
@@ -193,8 +182,8 @@ fzf entries and tmux sessions. When the feature involves multiple repos, a
 worktree is created for each one.
 
 When used, `story.md` records `> Worktree: true`, `> Worktree source:`, and
-`> Branch:`. Downstream skills (`/feature-implement`, `/ralph`)
-detect these lines and skip branch creation. `/feature-done` cleans up:
+`> Branch:`. `/feature-implement`
+detects these lines and skips branch creation. `/feature-done` cleans up:
 removes the git worktree, deletes the directory, and kills the tmux session.
 
 ### Other files

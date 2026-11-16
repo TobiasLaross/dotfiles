@@ -6,7 +6,7 @@ description: >-
   acceptance criteria (with Implemented/Reviewed/Action Required tracking), runs discovery
   Q&A, has a subagent review and tighten the criteria for full story coverage, seeds an
   empty design.md for implementation-level decisions, and saves everything under
-  ~/.claude/features/. Both /feature-implement and /ralph read the output directly.
+  ~/.claude/features/. /feature-implement and /feature-auto read the output directly.
 argument-hint: <feature description or existing-name>
 allowed-tools: Read, Write, Edit, Grep, Glob, Bash, Agent, AskUserQuestion
 ---
@@ -38,8 +38,8 @@ There is no separate plan file — criteria live in `story.md`.
 - Report status: what exists, what's missing
 - If `story.md` exists and is complete (user story, discovery, acceptance
   criteria, repos, open questions), ask the user:
-  _"Feature already planned. Continue to implementation with `/feature-implement`
-  or `/ralph`, or replan from scratch?"_
+  _"Feature already planned. Continue to implementation with `/feature-implement`,
+  or replan from scratch?"_
 - If the folder exists but `story.md` is missing or partial, continue from
   Step 2 (or whichever step the work stopped at)
 
@@ -415,7 +415,7 @@ fine; the nested checkboxes stay for tracking consistency:
 
 Each criterion has three nested checkboxes, each owned by a different flow:
 
-- **Implemented** — marked by `/feature-implement` or `/ralph`
+- **Implemented** — marked by `/feature-implement`
   once the behavior is in the code.
 - **Reviewed** — marked by the `/feature-code-review` sub-agent (specifically
   the Behavior Verification agent, which walks criteria one-by-one) once the
@@ -688,7 +688,7 @@ agent — it needs the "why" behind non-obvious decisions.]
 
 The nested `Implemented`, `Reviewed`, and `Action Required` checkboxes under
 each criterion are the tracking mechanism for all flows.
-`/feature-implement` and `/ralph` mark `Implemented`.
+`/feature-implement` marks `Implemented`.
 `/feature-code-review` sub-agents mark `Reviewed` and — when the criterion
 has open findings — also mark `Action Required`. `/feature-code-fix` unchecks
 `Action Required` once findings for that criterion are resolved.
@@ -736,7 +736,7 @@ Entry format:
 - **Alternatives considered:** <bullet list of options considered and why
   they were rejected, or "None">
 - **Source:** <which flow / skill made the decision, e.g. "feature-implement",
-  "ralph iteration 3", "feature-code-fix F04">
+  "feature-code-fix F04">
 
 ## Decisions
 
@@ -808,8 +808,8 @@ each repo (including the current one):
 After creating all worktrees, update `story.md`:
 
 1. Replace the `> Working directory:` line with the **primary** worktree
-   path (the worktree for the current repo — the one `ralph.sh`
-   will `cd` into).
+   path (the worktree for the current repo — the one implementation
+   runs in).
 2. Add worktree metadata immediately after:
    ```md
    > Working directory: <primary-worktree-path>
@@ -841,10 +841,8 @@ a one-line summary of what was planned (criterion count, repos, test mode).
 
 Then prompt:
 
-_"The feature is ready. Choose your implementation path:_
-- _`/feature-implement` — interactive implementation in this session_
-- _`/ralph` — true Ralph Wiggum loop (same prompt every iteration, agent
-  decides what to do)"_
+_"The feature is ready. Run `/feature-implement` to implement it in this
+session."_
 
 If worktrees were created in Step 10, also tell the user:
 
@@ -853,12 +851,6 @@ _"Worktrees are ready. Open the primary worktree in a new tmux session with
 
 ```
 /feature-implement <name>
-```
-
-_or for an autonomous loop:_
-
-```
-/ralph <name>
 ```
 _"_
 
