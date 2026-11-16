@@ -9,7 +9,7 @@
       "enabled": true
     }
   },
-  "instructions": ["~/.claude/CLAUDE.md", "~/.claude/*.local.md"],
+  "instructions": ["~/.claude/CLAUDE.md", "~/.claude/*.local.md", "AGENTS.local.md"],
   "permission": {
     "read": "allow",
     "glob": "allow",
