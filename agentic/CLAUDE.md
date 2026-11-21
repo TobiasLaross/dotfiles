@@ -314,6 +314,23 @@ Until a PR is open, a branch carries a single commit: fold follow-up changes int
 reset and recommit) and `--force-with-lease` if it was already pushed. Once the PR is open, every fix goes in a new
 commit on top, so reviewers can see what changed since they last looked. Never rewrite a branch that has an open PR.
 
+#### A PR watcher reports every state that blocks the merge
+
+A background loop that waits to merge a PR has missed both a conflict and a green run, in two ways. Build it so it
+can't:
+
+- **Check the conflict first.** Each poll reads `gh pr view <n> --json mergeable,statusCheckRollup` and stops on
+  `CONFLICTING` before looking at checks. A conflicted PR never starts CI, so "wait until the checks finish" waits
+  forever. Stop too when no check has started 5 minutes after a push, and on any failed check. An empty check list is
+  never "still pending".
+- **Parse fields with `read`, never `set -- $out`.** The Bash tool's shell is zsh, which does not word-split an
+  unquoted variable, so `$1` holds the whole line and every comparison silently fails. Use
+  `IFS=$'\t' read -r mergeable pending failed total <<< "$out"`. The same trap hits any `for word in $var` loop.
+- **Prove the loop before backgrounding it.** Run one iteration in the foreground and print the parsed fields. A
+  watcher whose conditions can't match looks exactly like one that is waiting.
+- **Main moves while CI runs.** Parallel agents merge often, so on a conflict merge `main` into the branch, retest,
+  push and re-arm the watcher, rather than reporting back and waiting.
+
 ### Implicit context loading
 
 When the user mentions a feature or product by name — even without running a
