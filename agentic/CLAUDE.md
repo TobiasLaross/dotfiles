@@ -76,6 +76,9 @@ it handles naming, folder creation, discovery, criteria drafting, and review.
   review pass. Best when a wrong reading would cost real work but the user
   wants to be coding in minutes.
 
+**Neither flow is a default.** Start or suggest a feature skill only when the user invokes it by name. "Build it" means
+a worktree, the code and a PR, however big the work is.
+
 Auto starts with `/feature-plan`, which creates `story.md` and seeds
 `design.md`. `story.md` contains the user story, discovery decisions,
 acceptance criteria (reviewed and revised by a subagent for full story
@@ -312,7 +315,11 @@ still on the PR's head commit is the only kind that needs a manual re-run.
 
 Until a PR is open, a branch carries a single commit: fold follow-up changes into it with `--amend` (or a soft
 reset and recommit) and `--force-with-lease` if it was already pushed. Once the PR is open, every fix goes in a new
-commit on top, so reviewers can see what changed since they last looked. Never rewrite a branch that has an open PR.
+commit on top, so reviewers can see what changed since they last looked.
+
+To pick up `main`, rebase the branch onto `origin/main` and push with `--force-with-lease`. Never merge `main` into a
+branch: PRs land as squash merges, and a merge commit only clutters the PR. For stacked PRs, once the lower PR lands,
+move the next branch with `git rebase --onto origin/main <old tip of the lower branch>`.
 
 #### A PR watcher reports every state that blocks the merge
 
@@ -328,8 +335,8 @@ can't:
   `IFS=$'\t' read -r mergeable pending failed total <<< "$out"`. The same trap hits any `for word in $var` loop.
 - **Prove the loop before backgrounding it.** Run one iteration in the foreground and print the parsed fields. A
   watcher whose conditions can't match looks exactly like one that is waiting.
-- **Main moves while CI runs.** Parallel agents merge often, so on a conflict merge `main` into the branch, retest,
-  push and re-arm the watcher, rather than reporting back and waiting.
+- **Main moves while CI runs.** Parallel agents merge often, so on a conflict rebase the branch onto `origin/main`,
+  retest, push with `--force-with-lease` and re-arm the watcher, rather than reporting back and waiting.
 
 ### Implicit context loading
 
