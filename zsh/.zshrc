@@ -160,65 +160,8 @@ alias releaseBookNotes='f() {
   echo "Tagged and pushed v$version"
 }; f'
 
-# --- Grafana Loki (logcli) ---
-export LOKI_ADDR=https://logs-prod-025.grafana.net
-export LOKI_USERNAME=1547415
-export LOKI_PASSWORD=$([ -f ~/.config/grafana-loki-token ] && cat ~/.config/grafana-loki-token)
-lila-logs() {
-  local limit=100 since=12h severity="" others_only=false
-  for arg in "$@"; do
-    if [[ "$arg" == "-o" ]]; then
-      others_only=true
-    elif [[ "$arg" =~ ^[0-9]+$ ]]; then
-      limit="$arg"; since="336h"
-    elif [[ "$arg" =~ ^[0-9]+[hmd]$ ]]; then
-      since="$arg"
-    else
-      severity="$arg"
-    fi
-  done
-  local sev_pattern=""
-  if [[ -n "$severity" ]]; then
-    sev_pattern=$(echo "$severity" | tr '[:lower:]|' '[:upper:]|')
-  fi
-  local logql='{app="BookNotes"}'
-  if [[ "$others_only" == true ]]; then
-    logql='{app="BookNotes"} !~ `Tobias`'
-  fi
-  logcli query "$logql" --limit="$limit" --since="$since" --quiet \
-    | sed 's/^[^ ]* *{[^}]*} *//' \
-    | jq -r --arg sev "$sev_pattern" '
-      (if $sev != "" then select(.severity | test("^(\($sev))$")) else . end) |
-      def color(s; code): "\u001b[\(code)m\(s)\u001b[0m";
-      def severity_color:
-        if .severity == "WARNING" then color(.severity; "33")
-        elif .severity == "ERROR" then color(.severity; "31")
-        else color(.severity; "36") end;
-      [
-        (.timestamp.seconds | todate | sub("T"; " ") | sub("Z$"; "")),
-        severity_color,
-        .message,
-        (if .path then "[\(.method) \(.path)]" else empty end),
-        (if .statusCode then "\(.statusCode) \(.durationMs)ms" else empty end),
-        (if .query then "q:" + (.query | tostring) else empty end),
-        (if .body then "body:" + (.body | tostring) else empty end),
-        (if .err.message then color("err: \(.err.message)"; "31") else empty end)
-      ] | join("  ")'
-}
-
-alias deployLilaStage='npm install && tsc && npm run test && \
-docker build --no-cache --platform linux/amd64 -t gcr.io/$GCP_PROJECT_ID/lila:latest . --build-arg NODE_ENV=stage && \
-docker push gcr.io/$GCP_PROJECT_ID/lila:latest && \
-gcloud run deploy lila --image gcr.io/$GCP_PROJECT_ID/lila:latest --platform managed --region $GCP_REGION \
---update-secrets=GRAFANA_LOKI_HOST=grafana-loki-host:latest,GRAFANA_LOKI_USER=grafana-loki-user:latest,GRAFANA_LOKI_TOKEN=grafana-loki-token:latest \
---update-env-vars=NODE_ENV=stage,GCLOUD_PROJECT_ID=$GCP_PROJECT_ID,GCLOUD_PROJECT_NUMBER=$GCP_PROJECT_NUMBER,CLOUD_SCHEDULER_AUDIENCE=$CLOUD_SCHEDULER_AUDIENCE,CLOUD_SCHEDULER_SERVICE_ACCOUNT=$CLOUD_SCHEDULER_SERVICE_ACCOUNT'
-
-alias deployLilaStageNoTests='npm install && \
-docker build --platform linux/amd64 -t gcr.io/$GCP_PROJECT_ID/lila:latest . --build-arg NODE_ENV=stage && \
-docker push gcr.io/$GCP_PROJECT_ID/lila:latest && \
-gcloud run deploy lila --image gcr.io/$GCP_PROJECT_ID/lila:latest --platform managed --region $GCP_REGION \
---update-secrets=GRAFANA_LOKI_HOST=grafana-loki-host:latest,GRAFANA_LOKI_USER=grafana-loki-user:latest,GRAFANA_LOKI_TOKEN=grafana-loki-token:latest \
---update-env-vars=NODE_ENV=stage,GCLOUD_PROJECT_ID=$GCP_PROJECT_ID,GCLOUD_PROJECT_NUMBER=$GCP_PROJECT_NUMBER,CLOUD_SCHEDULER_AUDIENCE=$CLOUD_SCHEDULER_AUDIENCE,CLOUD_SCHEDULER_SERVICE_ACCOUNT=$CLOUD_SCHEDULER_SERVICE_ACCOUNT'
+# Private config (Loki, deploy aliases) lives in dotfiles-private
+[[ -f ~/dotfiles-private/zsh/private.zsh ]] && source ~/dotfiles-private/zsh/private.zsh
 
 
 # --- Lazy-load gcloud SDK ---
