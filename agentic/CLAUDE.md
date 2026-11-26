@@ -445,6 +445,15 @@ another version.
 
 ### Simulator runtimes
 
+### Copy review
+
+Every repo runs `/humanizer` in its user-facing copy mode before opening a PR whose diff adds or changes copy a user
+reads: string catalogs and translations, App Store and web copy, push and email text. It runs on the changed
+source-language strings and the other strings on the same screens, and its fixes (translations included) land before
+the PR. `~/.claude/hooks/require-humanizer.sh` blocks `gh pr create` on such a diff until the command carries
+`COPY_REVIEWED=1`; a repo lists extra copy paths in `.claude/copy-paths`. The token means the review ran, never a way
+past it.
+
 Never run `xcodebuild -downloadPlatform` or `-downloadAllPlatforms` to probe which versions exist, and never wrap it
 in `timeout`. The download is handed to macOS, which finishes it after `xcodebuild` is killed, and stores it in
 `/System/Library/AssetsV2`, where SIP stops even `sudo rm`. Four probed iOS 26.x runtimes once took 31 GB there that

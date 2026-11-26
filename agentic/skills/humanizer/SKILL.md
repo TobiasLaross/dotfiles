@@ -1,6 +1,6 @@
 ---
 name: humanizer
-description: Rewrites text or comments to remove AI writing tics (delve/leverage/robust, tricolons, em-dash overuse, empty intros and closers, cheerleader tone) and make them sound like a human engineer wrote them. **Use after generating any prose Claude wrote: commit messages, code comments, PR descriptions, READMEs, story.md / design.md / spec docs, release notes, Slack/email drafts** — or whenever the user says something "sounds like AI", "is too markety", "is too flowery", or asks you to tighten/dehydrate the wording. Preserves meaning exactly; only the style changes.
+description: Rewrites text so it sounds like a person wrote it, and reviews user-facing copy (UI strings, string catalogs, App Store and web copy, push text) for AI tells. Removes AI writing tics (delve/leverage/robust, tricolons, em-dash overuse, empty intros and closers, cheerleader tone) and, for UI copy, question-style headings, labels that explain instead of name, lines that narrate what happens next, and one action named two ways. **Mandatory before every PR whose diff touches user-facing copy, in every repo (a global hook blocks `gh pr create` until it ran; pass with COPY_REVIEWED=1).** Also use after generating any prose Claude wrote: commit messages, code comments, PR descriptions, READMEs, story.md / design.md / spec docs, release notes, Slack/email drafts, or whenever the user says something "sounds like AI", "is too markety", "is too flowery", or asks you to tighten the wording. Preserves meaning exactly; only the style changes.
 argument-hint: [file path, range, or pasted text]
 disable-model-invocation: false
 allowed-tools: Read, Edit, Grep, Glob
@@ -14,7 +14,8 @@ were stated plainly. Only the *style* changes.
 
 ## Hard constraints
 
-- **Only touch prose, doc comments, and markdown.** Never edit code, identifiers, type signatures, imports,
+- **Only touch prose, doc comments, markdown, and user-facing strings** (catalog values, store copy, page text).
+  Never edit code, identifiers, type signatures, imports,
   config keys, JSON/YAML values, regex patterns, SQL, shell commands, or anything inside fenced code blocks. If
   a sentence quotes an identifier or value, rewrite the surrounding prose but leave the quoted text byte-for-byte
   intact.
@@ -86,6 +87,55 @@ failure modes and back off when you see yourself doing them:
   "dig into". If you can't say it plainly, leave the original word.
 - **Removing necessary hedges.** "May fail under load" is a calibrated claim, not a cheerleader hedge. Strip
   "it could be argued that…" but keep "may", "can", "sometimes" when they're load-bearing.
+
+## User-facing copy mode
+
+Use this mode on every string a player or customer reads: a string catalog's source-language values, App Store and
+web copy, push and email text. A global hook (`~/.claude/hooks/require-humanizer.sh`) blocks `gh pr create` while
+the PR's diff touches copy files, until the command carries `COPY_REVIEWED=1`. The token means this mode ran and its
+findings are fixed. Never add it without running the review.
+
+### Scope
+
+1. Collect every string the diff adds or changes, in the source language (`en` in a catalog). Read them as the
+   player sees them: grouped by screen, in order.
+2. Pull in the **other strings on those screens** too, even the unchanged ones. A new string often makes an old one
+   wrong (a title that no longer matches its button) or shows that the screen already drifted.
+3. When the repo has a copy guide (a "Copy" section in its CLAUDE.md, a voice or personas doc), it wins over the
+   generic rules below. Read it first.
+
+### Tells in UI copy
+
+These slipped past code review and were caught by the user on a phone. Each one is a pattern, not a single string:
+
+| Tell | Before | After |
+|---|---|---|
+| A heading phrased as a question or a sentence about the user, where the screen names a thing | "Who was there" | "Traveled with" |
+| A button that explains who or why instead of saying what happens | "Share with someone who was there" | "Share trip" |
+| One action named two ways in a flow (button, sheet title, menu, toolbar) | "Share trip" opens "Share this trip" | "Share trip" both |
+| A body line that narrates what happens next | "Were you there? You'll check your dates and places next." | "Were you there?" |
+| A body line that justifies a requirement in system terms | "Shared trips come from your account." | (cut: the heading says it) |
+| A section named by what its items are not, or by the data model | "Places with no trip" | "Other places" |
+| A mechanics readout instead of the product's voice | "New place, one question" | (cut, or say it in the product's voice) |
+| A body line that restates the heading | "Choose your language. Pick the language you want to use." | "Choose your language" |
+
+### Rules
+
+- **Write the short version first, then cut.** Headings name the thing or the action. Buttons say what happens, verb
+  first ("Share trip", "Continue with Ada"). One short body line, or none.
+- **Say only what the user can't see.** Never explain the screen, restate the heading, or describe the next step.
+- **One name per action.** Grep the catalog for the action's other labels and make them match.
+- **Plain words over clever ones**, but keep an in-world line when it carries meaning.
+- **No em dash, en dash or middle dot** in anything the user reads (a numeric range like `1–10` is fine).
+- **Translations follow.** When a source string changes, update its translations in the same change and mark them
+  for review the way the repo does (`needs_review` in an Xcode catalog).
+- **Check it rendered.** Strings stacked on a real screenshot read differently from a diff. When the repo has a
+  screenshot workflow, read the shot before calling the copy done.
+
+### Report
+
+List each string you changed as `key: "before" -> "after"`, plus any you left alone but weren't sure about. Then
+commit, and open the PR with `COPY_REVIEWED=1` on the `gh pr create` command.
 
 ## Workflow
 
