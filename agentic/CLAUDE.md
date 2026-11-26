@@ -337,6 +337,15 @@ can't:
   watcher whose conditions can't match looks exactly like one that is waiting.
 - **Main moves while CI runs.** Parallel agents merge often, so on a conflict rebase the branch onto `origin/main`,
   retest, push with `--force-with-lease` and re-arm the watcher, rather than reporting back and waiting.
+- **A stack is watched whole.** Rebasing a lower PR's branch (onto `main` after the PR below it lands) rewrites the
+  commits the next PR sits on, which leaves that PR `CONFLICTING` against its base. A watcher on the lower PR never sees
+  it: on 2026-11-24 one watched terra-ios #1060 while #1061, stacked on it, sat conflicted until the user noticed.
+  Right after any rebase of a branch another PR is based on, move that PR with
+  `git rebase --onto origin/<lower branch> <old tip of the lower branch>`, push, and check its `mergeable`. Then poll
+  every open PR in the stack, not just the next one to merge.
+- **Judge the latest run of each check.** A force-push cancels the run in flight, and the rollup keeps that
+  `CANCELLED` entry beside the new run's. Reduce it first (`.statusCheckRollup | group_by(.name) | map(last)`), or
+  the watcher stops on a "failure" that was only superseded.
 
 ### Implicit context loading
 
@@ -436,15 +445,6 @@ PR that the repo's own review gate guards, alongside whatever Swift review skill
 covers swallowed errors, retain cycles, hidden enum cases, iOS security and stray `print()`, which the
 third-party Swift skills don't. A repo that lists no Swift review skills still runs it.
 
-### Node version
-
-Run `nvm use` before any Node command in a repo (npm, npx, node, vitest, tsc, eslint). The Bash tool's shell has no `nvm`
-function and its `node` is Homebrew's, so load it first: `. ~/.nvm/nvm.sh --no-use && nvm use`. A new worktree gets its own
-`npm ci` under that Node, never a symlink to the main checkout's `node_modules`: native modules there may be built for
-another version.
-
-### Simulator runtimes
-
 ### Copy review
 
 Every repo runs `/humanizer` in its user-facing copy mode before opening a PR whose diff adds or changes copy a user
@@ -453,6 +453,15 @@ source-language strings and the other strings on the same screens, and its fixes
 the PR. `~/.claude/hooks/require-humanizer.sh` blocks `gh pr create` on such a diff until the command carries
 `COPY_REVIEWED=1`; a repo lists extra copy paths in `.claude/copy-paths`. The token means the review ran, never a way
 past it.
+
+### Node version
+
+Run `nvm use` before any Node command in a repo (npm, npx, node, vitest, tsc, eslint). The Bash tool's shell has no `nvm`
+function and its `node` is Homebrew's, so load it first: `. ~/.nvm/nvm.sh --no-use && nvm use`. A new worktree gets its own
+`npm ci` under that Node, never a symlink to the main checkout's `node_modules`: native modules there may be built for
+another version.
+
+### Simulator runtimes
 
 Never run `xcodebuild -downloadPlatform` or `-downloadAllPlatforms` to probe which versions exist, and never wrap it
 in `timeout`. The download is handed to macOS, which finishes it after `xcodebuild` is killed, and stores it in
