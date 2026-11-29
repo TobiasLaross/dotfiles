@@ -99,6 +99,8 @@ findings are fixed. Never add it without running the review.
 
 1. Collect every string the diff adds or changes, in the source language (`en` in a catalog). Read them as the
    player sees them: grouped by screen, in order.
+   Then read the same strings in every other language you can read (at least the user's own, Swedish here), because a
+   translation breaks the rules on its own ("Var du var" under an English heading that had already been fixed).
 2. Pull in the **other strings on those screens** too, even the unchanged ones. A new string often makes an old one
    wrong (a title that no longer matches its button) or shows that the screen already drifted.
 3. When the repo has a copy guide (a "Copy" section in its CLAUDE.md, a voice or personas doc), it wins over the
@@ -110,7 +112,8 @@ These slipped past code review and were caught by the user on a phone. Each one 
 
 | Tell | Before | After |
 |---|---|---|
-| A heading phrased as a question or a sentence about the user, where the screen names a thing | "Who was there" | "Traveled with" |
+| A heading phrased as a question or a sentence about the user, where the screen names a thing | "Who was there" | "Travel companions" |
+| A section heading that is a verb phrase or clause, in any language ("Var du var", "Reste med") | "Where you went" | "Destinations" |
 | A button that explains who or why instead of saying what happens | "Share with someone who was there" | "Share trip" |
 | One action named two ways in a flow (button, sheet title, menu, toolbar) | "Share trip" opens "Share this trip" | "Share trip" both |
 | A body line that narrates what happens next | "Were you there? You'll check your dates and places next." | "Were you there?" |
@@ -121,8 +124,10 @@ These slipped past code review and were caught by the user on a phone. Each one 
 
 ### Rules
 
-- **Write the short version first, then cut.** Headings name the thing or the action. Buttons say what happens, verb
-  first ("Share trip", "Continue with Ada"). One short body line, or none.
+- **Write the short version first, then cut.** Section headings are nouns for what the section lists
+  ("Destinations", "Travel companions"), never a verb phrase or a clause about the user. Screen and sheet titles may
+  name the action ("Share trip"). Buttons say what happens, verb first ("Share trip", "Continue with Ada"). One short
+  body line, or none.
 - **Say only what the user can't see.** Never explain the screen, restate the heading, or describe the next step.
 - **One name per action.** Grep the catalog for the action's other labels and make them match.
 - **Plain words over clever ones**, but keep an in-world line when it carries meaning.
