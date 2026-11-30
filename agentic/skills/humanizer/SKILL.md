@@ -119,6 +119,7 @@ These slipped past code review and were caught by the user on a phone. Each one 
 | A body line that narrates what happens next | "Were you there? You'll check your dates and places next." | "Were you there?" |
 | A body line that justifies a requirement in system terms | "Shared trips come from your account." | (cut: the heading says it) |
 | A section named by what its items are not, or by the data model | "Places with no trip" | "Other places" |
+| A UI label or internal name turned into a noun, in copy, docs, PR text or a chat reply | "the 'not them' faces" | "the faces you marked as someone else" |
 | A mechanics readout instead of the product's voice | "New place, one question" | (cut, or say it in the product's voice) |
 | A body line that restates the heading | "Choose your language. Pick the language you want to use." | "Choose your language" |
 
