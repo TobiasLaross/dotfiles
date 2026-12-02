@@ -2,13 +2,6 @@
   "$schema": "https://opencode.ai/config.json",
   "model": "github-copilot/claude-opus-5.0",
   "lsp": true,
-  "mcp": {
-    "figma": {
-      "type": "remote",
-      "url": "http://127.0.0.1:3845/mcp",
-      "enabled": true
-    }
-  },
   "instructions": ["~/.claude/CLAUDE.md", "~/.claude/*.local.md", "AGENTS.local.md"],
   "permission": {
     "read": "allow",
