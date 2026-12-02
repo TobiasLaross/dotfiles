@@ -67,6 +67,11 @@ ln -sf "$ROOT_DIR/agentic/opencode.json" ~/.config/opencode/opencode.json
 ln -sf "$ROOT_DIR/agentic/tui.json" ~/.config/opencode/tui.json
 ln -sfn "$ROOT_DIR/agentic/opencode-themes" ~/.config/opencode/themes
 
+# Cursor reads skills from ~/.claude/skills; global instructions are injected by a sessionStart hook
+mkdir -p ~/.cursor
+ln -sf "$ROOT_DIR/agentic/cursor/hooks.json" ~/.cursor/hooks.json
+ln -sfn "$ROOT_DIR/agentic/cursor/hooks" ~/.cursor/hooks
+
 # Warn if Claude and Copilot instructions diverge in content (ignoring YAML frontmatter)
 _claude_body=$(cat "$ROOT_DIR/agentic/CLAUDE.md")
 _copilot_body=$(awk 'BEGIN{skip=0; after=0} NR==1 && /^---$/{skip=1; next} skip && /^---$/{skip=0; after=1; next} !skip{if(after && /^$/){after=0; next} after=0; print}' "$ROOT_DIR/agentic/copilot-instructions.md")

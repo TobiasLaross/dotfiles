@@ -134,6 +134,7 @@ Config for Claude Code, GitHub Copilot Chat, and opencode. Symlinked by `symlink
 | `agentic/copilot-instructions.md` | `~/.copilot/copilot-instructions.md` | Copilot global instructions |
 | `agentic/opencode.json` | `~/.config/opencode/opencode.json` | opencode config |
 | `agentic/skills/*/` | `~/.claude/skills/` and `~/.copilot/skills/` | Shared skills for Claude and Copilot |
+| `agentic/cursor/hooks.json` + `hooks/` | `~/.cursor/hooks.json` + `~/.cursor/hooks/` | `sessionStart` hook injecting the same instructions as opencode |
 
 Skills and global instructions are **shared** between Claude and Copilot. `symlinks.sh` warns if `CLAUDE.md` and `copilot-instructions.md` diverge in content (ignoring YAML frontmatter).
 
