@@ -1,0 +1,108 @@
+#!/usr/bin/env python3
+"""Run a TUI command in a pty and wrap each burst of its output in synchronized-update
+markers (DEC mode 2026), so tmux and Ghostty show only finished frames.
+
+The Cursor CLI redraws by erasing and rewriting its lines without these markers, and the
+terminal paints the half-erased frames in between. Usage: agent-sync <command> [args...]
+"""
+
+import errno
+import fcntl
+import os
+import pty
+import select
+import signal
+import sys
+import termios
+import time
+import tty
+
+SYNC_START = b"\x1b[?2026h"
+SYNC_END = b"\x1b[?2026l"
+# The macOS pty hands over at most this much per read. A full read means the command is
+# still mid-write, so the frame stays held even if the next read is late under load.
+PTY_CHUNK_BYTES = 1024
+# After a short read, a frame is done once the command has been quiet this long.
+IDLE_SECONDS = 0.004
+# Show at least this often during a long burst, so streaming output still appears.
+MAX_HOLD_SECONDS = 0.1
+
+
+def write_all(fd, data):
+    while data:
+        written = os.write(fd, data)
+        data = data[written:]
+
+
+def copy_window_size(target_fd):
+    size = fcntl.ioctl(sys.stdin.fileno(), termios.TIOCGWINSZ, b"\0" * 8)
+    fcntl.ioctl(target_fd, termios.TIOCSWINSZ, size)
+
+
+def main():
+    if len(sys.argv) < 2:
+        sys.exit("usage: agent-sync <command> [args...]")
+    command = sys.argv[1:]
+    if not (os.isatty(0) and os.isatty(1)):
+        os.execvp(command[0], command)
+
+    child_pid, master_fd = pty.fork()
+    if child_pid == 0:
+        os.execvp(command[0], command)
+
+    copy_window_size(master_fd)
+    signal.signal(signal.SIGWINCH, lambda *_: copy_window_size(master_fd))
+
+    saved_attributes = termios.tcgetattr(0)
+    tty.setraw(0)
+    read_fds = [master_fd, 0]
+    in_frame = False
+    frame_started = 0.0
+    last_read_full = False
+    try:
+        while True:
+            timeout = None
+            if in_frame:
+                hold_left = max(0.0, MAX_HOLD_SECONDS - (time.monotonic() - frame_started))
+                timeout = hold_left if last_read_full else min(IDLE_SECONDS, hold_left)
+            readable, _, _ = select.select(read_fds, [], [], timeout)
+            if not readable:
+                write_all(1, SYNC_END)
+                in_frame = False
+                continue
+            if 0 in readable:
+                data = os.read(0, 65536)
+                if data:
+                    write_all(master_fd, data)
+                else:
+                    read_fds.remove(0)
+            if master_fd in readable:
+                try:
+                    data = os.read(master_fd, 65536)
+                except OSError as error:
+                    if error.errno != errno.EIO:
+                        raise
+                    data = b""
+                if not data:
+                    break
+                if not in_frame:
+                    write_all(1, SYNC_START)
+                    in_frame = True
+                    frame_started = time.monotonic()
+                write_all(1, data)
+                last_read_full = len(data) >= PTY_CHUNK_BYTES
+                if time.monotonic() - frame_started > MAX_HOLD_SECONDS:
+                    write_all(1, SYNC_END)
+                    in_frame = False
+    finally:
+        if in_frame:
+            write_all(1, SYNC_END)
+        termios.tcsetattr(0, termios.TCSAFLUSH, saved_attributes)
+
+    _, status = os.waitpid(child_pid, 0)
+    exit_code = os.waitstatus_to_exitcode(status)
+    sys.exit(exit_code if exit_code >= 0 else 128 - exit_code)
+
+
+if __name__ == "__main__":
+    main()
