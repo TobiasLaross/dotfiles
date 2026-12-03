@@ -19,6 +19,11 @@ import tty
 
 SYNC_START = b"\x1b[?2026h"
 SYNC_END = b"\x1b[?2026l"
+# tmux forwards a pane's line updates to the terminal unmarked, so inside tmux the markers
+# go straight to the outer terminal through passthrough (needs allow-passthrough on).
+if os.environ.get("TMUX"):
+    SYNC_START = b"\x1bPtmux;\x1b" + SYNC_START + b"\x1b\\"
+    SYNC_END = b"\x1bPtmux;\x1b" + SYNC_END + b"\x1b\\"
 # The macOS pty hands over at most this much per read. A full read means the command is
 # still mid-write, so the frame stays held even if the next read is late under load.
 PTY_CHUNK_BYTES = 1024
