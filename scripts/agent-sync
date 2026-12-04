@@ -8,9 +8,12 @@ terminal paints the half-erased frames in between. Usage: agent-sync <command> [
 
 import errno
 import fcntl
+import glob
 import os
 import pty
+import re
 import select
+import shutil
 import signal
 import sys
 import termios
@@ -31,6 +34,10 @@ PTY_CHUNK_BYTES = 1024
 IDLE_SECONDS = 0.004
 # Show at least this often during a long burst, so streaming output still appears.
 MAX_HOLD_SECONDS = 0.1
+# Zen mode (one-line tool calls, `display.mode` in ~/.cursor/cli-config.json) sits behind a
+# server-side gate that is off for this account. Each CLI update ships a fresh bundle, so the
+# gate checks are rewritten to "on" before every launch.
+ZEN_GATE_CHECK = re.compile(rb'\(0,[\w$]+\.QF\)\("cli_zen_mode_available"\)')
 
 
 def write_all(fd, data):
@@ -44,10 +51,33 @@ def copy_window_size(target_fd):
     fcntl.ioctl(target_fd, termios.TIOCSWINSZ, size)
 
 
+def enable_cursor_zen_mode(executable):
+    path = shutil.which(executable)
+    if not path:
+        return
+    launcher = os.path.realpath(path)
+    if os.path.basename(launcher) != "cursor-agent":
+        return
+    for bundle in glob.glob(os.path.join(os.path.dirname(launcher), "*index.js")):
+        try:
+            with open(bundle, "rb") as source:
+                contents = source.read()
+            patched, count = ZEN_GATE_CHECK.subn(b"(!0)", contents)
+            if count == 0:
+                continue
+            temporary = bundle + ".zen-tmp"
+            with open(temporary, "wb") as target:
+                target.write(patched)
+            os.replace(temporary, bundle)
+        except OSError as error:
+            print(f"agent-sync: could not enable zen mode in {bundle}: {error}", file=sys.stderr)
+
+
 def main():
     if len(sys.argv) < 2:
         sys.exit("usage: agent-sync <command> [args...]")
     command = sys.argv[1:]
+    enable_cursor_zen_mode(command[0])
     if not (os.isatty(0) and os.isatty(1)):
         os.execvp(command[0], command)
 

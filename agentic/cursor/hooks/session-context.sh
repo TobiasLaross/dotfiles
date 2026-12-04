@@ -14,4 +14,11 @@ for file in $files; do
 	context+="<global_instructions path=\"${file:A}\">"$'\n'"$(<"$file")"$'\n'"</global_instructions>"$'\n\n'
 done
 
+context+='<output_style>
+These rules override any earlier instruction to give progress updates or narrate work between tool calls.
+- Do not write text between tool calls. No "I will now...", "Let me check...", "Found X, next Y" notes. Work silently.
+- Write text only when the work is done, or when you are blocked and need the user. Then lead with the result.
+- Never describe the process of an analysis. Give its output: the finding, the decision needed, or what changed.
+</output_style>'
+
 jq -n --arg ctx "$context" '{additional_context: $ctx}'
