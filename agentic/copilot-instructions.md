@@ -174,6 +174,18 @@ sessions.
 
 ### Git worktrees
 
+**Never create or switch branches in the main checkout** (the original repo directory, e.g.
+`~/Developer/work/my-app/`). It stays on its default branch, however small the change: a dependency bump, a one-line
+fix, a follow-up to a merged PR. Any branch work happens in a worktree named as below:
+
+```sh
+git -C ~/Developer/work/my-app fetch origin
+git -C ~/Developer/work/my-app worktree add ../my-app--<ticket> -b <branch> origin/<default-branch>
+```
+
+This applies outside the feature flow too (bugfixes, ad-hoc tasks, resumed tickets). If the main checkout has local
+changes or is on another branch, leave it untouched and tell the user.
+
 Features use **git worktrees** so the user can keep working on the main branch
 while an agent (or another session) implements a feature in an isolated working
 tree. Each worktree is a sibling directory of the original repo, visible to the
