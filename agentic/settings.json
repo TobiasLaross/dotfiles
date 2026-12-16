@@ -69,6 +69,57 @@
           }
         ]
       }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "mcp__claude-in-chrome__.*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash /Users/tobias/.claude/hooks/run-local-hooks.sh posttooluse-chrome"
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash /Users/tobias/.claude/hooks/run-local-hooks.sh stop"
+          },
+          {
+            "type": "command",
+            "command": "python3 /Users/tobias/.claude/hooks/wait-alert.py arm",
+            "asyncRewake": true,
+            "timeout": 2400
+          }
+        ]
+      }
+    ],
+    "SessionEnd": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash /Users/tobias/.claude/hooks/run-local-hooks.sh session-end"
+          },
+          {
+            "type": "command",
+            "command": "python3 /Users/tobias/.claude/hooks/wait-alert.py disarm"
+          }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 /Users/tobias/.claude/hooks/wait-alert.py disarm"
+          }
+        ]
+      }
     ]
   },
   "enabledPlugins": {
@@ -142,5 +193,6 @@
       "effortLevel": "medium"
     }
   },
-  "workflowKeywordTriggerEnabled": false
+  "workflowKeywordTriggerEnabled": false,
+  "cleanupPeriodDays": 14
 }

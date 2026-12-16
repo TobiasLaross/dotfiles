@@ -18,6 +18,13 @@ The wake turn ends with a Stop of its own. The marker is left as "alerted" so
 that Stop does not arm another wait: one push per wait, not one every 30 min.
 The wake also fires UserPromptSubmit, so disarm leaves a fresh "alerted"
 marker alone; clearing it there is what made the wake repeat every 30 min.
+
+A turn whose last line starts with "Done" (the closing state line: "Done, no code
+fix", "Done: <fix>") left nothing for the user, so it arms no wait at all: the
+wake would only end in silence ("Why did you have this reminder if you didnt plan
+on sending a push", 2026-12-15). A last line "Not done: <what is open>" arms one,
+and its wake hands the agent that line to push as it is, so there is nothing
+left to judge.
 """
 
 import json
@@ -39,6 +46,11 @@ WAKE_MESSAGE = (
     "Then end your turn with no other output. "
     "If your last message asked them nothing and left nothing for them to decide, skip the push and end the turn silently."
 )
+NOT_DONE_WAKE_MESSAGE = (
+    "wait-alert: the user has not replied for {minutes} minutes since your last message, which ended on: {line}\n"
+    "Call PushNotification with that line as the message (cut to under 200 characters if longer). "
+    "Then end your turn with no other output."
+)
 
 
 def marker_path(session_id: str) -> Path:
@@ -57,6 +69,38 @@ def write_marker(session_id: str, marker: dict) -> None:
     marker_path(session_id).write_text(json.dumps(marker))
 
 
+def last_assistant_text(payload: dict) -> str:
+    """The text of the turn's last message: from the payload when Claude Code sends it, else from the transcript."""
+    text = payload.get("last_assistant_message")
+    if isinstance(text, str):
+        return text
+    transcript = payload.get("transcript_path")
+    if not transcript:
+        return ""
+    try:
+        lines = Path(transcript).read_text().splitlines()
+    except OSError:
+        return ""
+    for line in reversed(lines):
+        try:
+            entry = json.loads(line)
+        except ValueError:
+            continue
+        if entry.get("type") != "assistant":
+            continue
+        content = entry.get("message", {}).get("content", [])
+        texts = [block.get("text", "") for block in content if isinstance(block, dict) and block.get("type") == "text"]
+        if any(part.strip() for part in texts):
+            return "\n".join(texts)
+    return ""
+
+
+def state_line(payload: dict) -> str:
+    """The last non-empty line of the turn's last message, markdown emphasis stripped."""
+    lines = [line.strip().strip("*_`> ").strip() for line in last_assistant_text(payload).splitlines()]
+    return next((line for line in reversed(lines) if line), "")
+
+
 def arm(payload: dict) -> int:
     session_id = payload.get("session_id")
     if not session_id or DELAY_MINUTES <= 0:
@@ -68,6 +112,10 @@ def arm(payload: dict) -> int:
         # This Stop ends the wake turn itself; the next wait starts after a reply.
         marker_path(session_id).unlink(missing_ok=True)
         return 0
+    line = state_line(payload)
+    if line.startswith("Done"):
+        marker_path(session_id).unlink(missing_ok=True)
+        return 0
     token = uuid.uuid4().hex
     write_marker(session_id, {"token": token})
     deadline = time.monotonic() + DELAY_MINUTES * 60
@@ -76,7 +124,11 @@ def arm(payload: dict) -> int:
         if read_marker(session_id).get("token") != token:
             return 0
     write_marker(session_id, {"alerted": True, "at": time.time()})
-    print(WAKE_MESSAGE.format(minutes=f"{DELAY_MINUTES:g}"), file=sys.stderr)
+    minutes = f"{DELAY_MINUTES:g}"
+    if line.lower().startswith("not done"):
+        print(NOT_DONE_WAKE_MESSAGE.format(minutes=minutes, line=line), file=sys.stderr)
+    else:
+        print(WAKE_MESSAGE.format(minutes=minutes), file=sys.stderr)
     return 2
 
 
