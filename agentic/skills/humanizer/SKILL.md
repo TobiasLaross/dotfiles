@@ -122,6 +122,8 @@ These slipped past code review and were caught by the user on a phone. Each one 
 | A UI label or internal name turned into a noun, in copy, docs, PR text or a chat reply | "the 'not them' faces" | "the faces you marked as someone else" |
 | A mechanics readout instead of the product's voice | "New place, one question" | (cut, or say it in the product's voice) |
 | A body line that restates the heading | "Choose your language. Pick the language you want to use." | "Choose your language" |
+| A hint telling the user to tap something that already looks tappable (a row with a chevron, a card, a list item) | "Tap one to see it on the map." | (cut) |
+| A section heading that labels what the content already shows, or that explains its sort order | "Right, fastest first" over a list of times | (cut the heading) |
 
 ### Rules
 
@@ -130,6 +132,8 @@ These slipped past code review and were caught by the user on a phone. Each one 
   name the action ("Share trip"). Buttons say what happens, verb first ("Share trip", "Continue with Ada"). One short
   body line, or none.
 - **Say only what the user can't see.** Never explain the screen, restate the heading, or describe the next step.
+  Never tell them how to use a control ("Tap one to ...") or what order a list is in. For each heading and footer,
+  ask whether the screen reads the same without it; if so, cut it.
 - **One name per action.** Grep the catalog for the action's other labels and make them match.
 - **Plain words over clever ones**, but keep an in-world line when it carries meaning.
 - **No em dash, en dash or middle dot** in anything the user reads (a numeric range like `1–10` is fine).

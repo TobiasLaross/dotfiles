@@ -93,90 +93,23 @@ has not asked yet. A proposal that spends a paragraph on a rejected option has b
 
 ## Feature Tracking
 
-Features are tracked in `~/.claude/features/`. The folder and all files are created by
-`/feature-plan` — do not create feature folders manually. When the user runs the skill,
-it handles naming, folder creation, discovery, criteria drafting, and review.
-
-### Two flows
-
-- **Auto** (`/feature-auto`): End-to-end autonomous flow orchestrated from the
-  current session. Runs `/feature-plan` for the interactive story + Q&A, then
-  subagents handle implementation, the review/fix loop (until no criterion has
-  `Action Required` checked, capped at 3 rounds), linters, the full test suite
-  with coverage top-up (≥95% on feature files), and PR creation for every repo
-  involved. Does **not** invoke `/feature-done`: the user archives after the
-  PRs merge. Best when the user wants a hands-off plan-to-PR flow and is happy
-  to delegate review triage.
-- **Lite** (`/feature-lite`): Confirms the user story, runs a discovery Q&A with
-  a recommended answer per question, then implements directly in the session.
-  No feature folder, no `story.md` or `design.md`, no acceptance criteria and no
-  review pass. Best when a wrong reading would cost real work but the user
-  wants to be coding in minutes.
+`/feature-auto` (plan to PR, hands-off) and `/feature-lite` (story and Q&A, then build in this session) are the two
+feature flows. Each skill carries its own process, files and checkbox rules, so none of that is repeated here.
 
 **Neither flow is a default.** Start or suggest a feature skill only when the user invokes it by name. "Build it" means
 a worktree, the code and a PR, however big the work is.
 
-Auto starts with `/feature-plan`, which creates `story.md` and seeds
-`design.md`. `story.md` contains the user story, discovery decisions,
-acceptance criteria (reviewed and revised by a subagent for full story
-coverage), repos involved, and any open questions. `design.md` is a living
-log of implementation-level design decisions (architecture, chosen patterns,
-rejected alternatives with rationale) and is appended to by the
-implementation, review, and fix steps as decisions get made.
-
-`/feature-plan`, `/feature-implement`, `/feature-code-review` and
-`/feature-code-fix` are the steps Auto runs. Each can still be invoked by
-itself, for example to review or fix a feature after the fact.
-
-### Shared planning
-
-`/feature-plan` is the entry point for the Auto flow. It produces two
-artifacts:
-- `story.md` — user story, discovery decisions, acceptance criteria (with
-  `Implemented`/`Reviewed`/`Action Required` tracking), repos involved, and
-  any open questions
-- `design.md` — a living log of implementation-level design decisions
-  (seeded empty by `/feature-plan`). Any flow that makes a non-obvious
-  implementation choice appends an entry here so a future session can pick
-  up without reverse-engineering the code. Product-level decisions stay in
-  `story.md` under Discovery; `design.md` is for the *how*.
-
-There is no separate plan file. Well-formed acceptance criteria carry the full
-design intent of the feature; the implementation agent decides *how* to build them.
-
-### Checkbox semantics
-
-Each acceptance criterion in `story.md` has three nested checkboxes, each
-owned by a different flow:
-
-- **Implemented** — checked by `/feature-implement`
-  when the behavior is in the code.
-- **Reviewed** — checked by the `/feature-code-review` Behavior Verification
-  sub-agent per criterion it covers.
-- **Action Required** — also checked by the same review sub-agent *at the
-  same time as Reviewed* whenever that criterion has findings requiring a
-  code change (PARTIAL/MISSING coverage, or HIGH/CRITICAL behavior drift).
-  `/feature-code-fix` unchecks it once the findings for that criterion are
-  resolved. `/feature-done` refuses to archive while any criterion still
-  has Action Required checked.
-
-A criterion is "truly done" only when `Implemented` and `Reviewed` are
-checked and `Action Required` is unchecked.
-
-### Feature lifecycle
-
-- Active features live in `~/.claude/features/<name>/`
-- Completed features move to `~/.claude/features/done/<name>/`
-- All related md files for a feature go in its folder
-
-If a feature folder already exists, you may read its files to resume context across
-sessions.
+Feature folders live in `~/.claude/features/<name>/` (archived ones in `done/`), created only by `/feature-plan`. When
+one exists, its `story.md` and `design.md` are the context to resume from.
 
 ### Git worktrees
 
+Worktrees are siblings of the repo, named `<repo>--<short-name>`. The `--` is load-bearing: the sessionizer and the
+claude-sessions dashboard both split on it to show each worktree as its own session.
+
 **Never create or switch branches in the main checkout** (the original repo directory, e.g.
 `~/Developer/work/my-app/`). It stays on its default branch, however small the change: a dependency bump, a one-line
-fix, a follow-up to a merged PR. Any branch work happens in a worktree named as below:
+fix, a follow-up to a merged PR. Any branch work happens in a worktree named as above:
 
 ```sh
 git -C ~/Developer/work/my-app fetch origin
@@ -185,68 +118,6 @@ git -C ~/Developer/work/my-app worktree add ../my-app--<ticket> -b <branch> orig
 
 This applies outside the feature flow too (bugfixes, ad-hoc tasks, resumed tickets). If the main checkout has local
 changes or is on another branch, leave it untouched and tell the user.
-
-Features use **git worktrees** so the user can keep working on the main branch
-while an agent (or another session) implements a feature in an isolated working
-tree. Each worktree is a sibling directory of the original repo, visible to the
-sessionizer as a separate tmux session.
-
-#### Naming convention
-
-Worktrees live as siblings of the original repo directory, named
-`<repo>--<feature-name>`:
-
-```
-~/Developer/work/
-  my-app/                       # main branch (original repo)
-  my-app--user-avatar-upload/   # worktree for feature/user-avatar-upload
-```
-
-The `--` delimiter separates the repo name from the feature name. The
-sessionizer picks up each worktree as a distinct fzf entry and tmux session.
-
-#### story.md metadata
-
-When worktrees are created, `story.md` records them:
-
-```md
-> Working directory: /Users/tobias/Developer/work/my-app--user-avatar-upload
-> Worktree: true
-> Worktree source: /Users/tobias/Developer/work/my-app
-> Branch: feature/user-avatar-upload
-```
-
-- `> Worktree: true` signals downstream skills that the working directory is a
-  worktree (skip branch creation — the worktree already has its branch).
-- `> Worktree source:` is the path to the original repo (needed for cleanup).
-
-If multiple repos have worktrees, `story.md` also contains a `## Worktrees`
-table listing every worktree path, source repo, and branch. `/feature-done`
-reads this table to clean up all worktrees.
-
-#### Lifecycle
-
-- `/feature-plan` **creates** worktrees after the plan is finalized
-  (Step 8b). Worktrees are created by default for all repos involved in the
-  feature. To skip worktree creation, the user must explicitly request no
-  worktrees in the initial prompt.
-- `/feature-implement` detects `> Worktree: true` in
-  `story.md` and **skips branch creation** — the worktree is already on the
-  correct branch.
-- `/feature-done` **cleans up** the worktree after archiving: removes the git
-  worktree, deletes the directory, prunes stale worktree refs, and kills the
-  associated tmux session if one exists.
-
-#### Detection
-
-To check if the current working directory is inside a worktree:
-
-```sh
-git rev-parse --is-inside-work-tree &>/dev/null \
-  && [ "$(git rev-parse --git-common-dir)" != "$(git rev-parse --git-dir)" ]
-```
-
-If this returns true, the directory is a worktree (not the main repo).
 
 #### Default: branch in a worktree, in every repo
 
@@ -433,6 +304,13 @@ full file only when the task requires information below the separator
 (test setup details, internal dependencies, external communication
 protocols, design patterns, environment config, or deployment). Fall back
 to reading source only when the context file is missing or insufficient.
+
+### Push when the user leaves you waiting
+
+`~/.claude/hooks/wait-alert.py` (an `asyncRewake` Stop hook) wakes you when the user has not replied for 30 minutes
+after your last message. When it does, send one `PushNotification` (under 200 characters) saying what you are waiting
+on them for, and end the turn with nothing else. Don't count the wake as a reply: what you asked is still unanswered.
+`CLAUDE_WAIT_ALERT_MINUTES` changes the delay; `0` turns it off.
 
 ### No em dashes
 
