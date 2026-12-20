@@ -112,8 +112,10 @@ costs a minute, and a bad push to the `main` of a repo that deploys on push —
 pushing to `main` when it is not clearly one of the three cases above.
 
 **`app-promos` is the opposite: commit and push straight to `main`.** It holds the
-Remotion source for the apps' promo videos (`~/Developer/personal/app-promos`), and
-nothing builds, tests or deploys from it, so it needs no worktree and no PR.
+Remotion source for the apps' promo videos (`~/Developer/personal/app-promos`), so it
+needs no worktree and no PR. Its checkout is live, though: launch agents run the Instagram
+pipeline (`wisemap/instagram/`) from it and commit there, so a push to `main` is live at the
+next job. Don't commit or push while one of its jobs has uncommitted or unpushed work.
 
 **No exception at all for lilium, trillium, and logger.** Never commit on `main`
 of `~/Developer/personal/lilium`, `~/Developer/personal/trillium`, or
