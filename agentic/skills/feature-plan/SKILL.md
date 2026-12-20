@@ -1,8 +1,9 @@
 ---
 name: feature-plan
 description: >-
-  Create a new feature plan. Use this whenever the user wants to start building something
-  new — even if they haven't said /feature-plan explicitly. Drafts a user story with
+  Create a new feature plan. Use only when the user invokes /feature-plan, or a flow that
+  calls it (/feature-auto), by name; wanting to build something is not by itself a request
+  for it. Drafts a user story with
   acceptance criteria (with Implemented/Reviewed/Action Required tracking), runs discovery
   Q&A, has a subagent review and tighten the criteria for full story coverage, seeds an
   empty design.md for implementation-level decisions, and saves everything under

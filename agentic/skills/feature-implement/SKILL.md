@@ -1,8 +1,9 @@
 ---
 name: feature-implement
 description: >-
-  Implement a feature directly from its story. Use whenever the user is ready to start
-  coding — even if they just say "start building", "let's go", or "implement it". Reads
+  Implement a feature directly from its story. Use only when the user invokes
+  /feature-implement by name, or asks to implement a feature that already has a folder
+  under ~/.claude/features/. Reads
   story.md (user story, discovery, acceptance criteria, repos, open questions) and
   design.md (prior implementation decisions), implements the feature using its own
   judgment for task ordering, writes tests ad-hoc, marks acceptance criteria as
