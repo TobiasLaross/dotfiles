@@ -102,14 +102,18 @@ they can keep working while an agent builds something else.
 change cannot break a build, a test run, or a deploy:
 
 - prose-only edits: README, docs, a code comment, a typo, a rule in a CLAUDE.md
+- a version bump, with the files the release process requires alongside it (What's New, a
+  release fixture)
 - a value in a config or data file with no code path behind it
 - anything the user explicitly says to push straight to `main`
+
+Docs and version bumps go straight to `main` in every repo, including the three below.
 
 If it touches code, a test, a schema, a dependency, or a pipeline, it gets a
 worktree and a PR however few lines it is. When in doubt, branch: a needless PR
 costs a minute, and a bad push to the `main` of a repo that deploys on push —
 `laross-se` does — costs an outage. Don't ask permission to branch; do ask before
-pushing to `main` when it is not clearly one of the three cases above.
+pushing to `main` when it is not clearly one of the cases above.
 
 **`app-promos` is the opposite: commit and push straight to `main`.** It holds the
 Remotion source for the apps' promo videos (`~/Developer/personal/app-promos`), so it
@@ -117,17 +121,15 @@ needs no worktree and no PR. Its checkout is live, though: launch agents run the
 pipeline (`wisemap/instagram/`) from it and commit there, so a push to `main` is live at the
 next job. Don't commit or push while one of its jobs has uncommitted or unpushed work.
 
-**No exception at all for lilium, trillium, and logger.** Never commit on `main`
-of `~/Developer/personal/lilium`, `~/Developer/personal/trillium`, or
-`~/Developer/personal/logger` — not even for the small things listed above. `lilium` and
+**Docs and version bumps only for lilium, trillium, and logger.** Never commit anything
+else on `main` of `~/Developer/personal/lilium`, `~/Developer/personal/trillium`, or
+`~/Developer/personal/logger`, not even a config value or a one-line fix. `lilium` and
 `trillium` host the production iOS app and its backend; `logger` is the always-on log
 dashboard the user runs locally. A half-finished change on their `main` is the failure
 this whole rule exists to prevent.
 
-**terra-ios allows docs only on `main`.** Markdown and docs (`docs/`, `docs/app-store/`,
-a CLAUDE.md) may be committed and pushed straight to `main` of
-`~/Developer/personal/terra-ios`, as its own CLAUDE.md says. Everything else, config
-values included, goes through a worktree and a PR.
+**terra-ios allows only docs and version bumps on `main`.** Everything else, config values
+included, goes through a worktree and a PR.
 
 Some repos say this for themselves — gto-poker-backend's own CLAUDE.md mandates
 worktree → PR and forbids committing on `main`. A repo-level rule is never looser
