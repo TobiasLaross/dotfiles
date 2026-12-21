@@ -42,7 +42,14 @@ parse_pr_command() {
     print $verdict, "\0", substr($_, 0, $start), "\0";
   '
 }
-{ IFS= read -r -d '' verdict && IFS= read -r -d '' prefix; } < <(parse_pr_command) || exit 0
+if ! { IFS= read -r -d '' verdict && IFS= read -r -d '' prefix; } < <(parse_pr_command); then
+  # No gh pr create the parser can read. Most commands land here and pass, but one hidden from it (inside quotes, as
+  # in bash -c "gh pr create ...", or split oddly) would pass unchecked, so any gh ... pr create left in the raw text
+  # is gated with no repo to read: it blocks until COPY_REVIEWED=1 sits on a gh command the parser can see.
+  printf '%s' "$command" | perl -0777 -ne 'exit(/\bgh\b.*?\bpr\b\s+create\b/s ? 0 : 1)' || exit 0
+  verdict=unparsed
+  prefix=""
+fi
 [ "$verdict" = attested ] && exit 0
 
 # The directory the command runs its git in: the session's, moved by any cd on the line.
@@ -119,6 +126,15 @@ changed_copy() {
 files=""
 if [ "$verdict" = gated ] && dir=$(command_dir) && repo=$(trusted_repo "$dir") && files=$(changed_copy); then
   [ -z "$files" ] && exit 0
+fi
+
+if [ "$verdict" = unparsed ]; then
+  cat >&2 <<'MSG'
+Blocked: this command holds a gh pr create the copy review gate can't read (inside quotes, as in bash -c "...", or
+split across words). Run gh pr create directly so the gate can check the diff. If the command doesn't open a PR and
+only mentions those words, reword it so they don't appear together.
+MSG
+  exit 2
 fi
 
 {
