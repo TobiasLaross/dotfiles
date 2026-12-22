@@ -159,6 +159,7 @@ opencode auto-discovers skills from `~/.claude/skills/` (it scans `~/.claude` fo
 | `/review-code` | Review any code from 3 perspectives in parallel (cold, contextual, pattern) |
 | `/bugfix` | Investigate a bug, write a failing test, implement and review a fix |
 | `/explain-code` | Explain code with diagrams and analogies |
+| `/second-opinion` | Ask Opus and Fable the same decision in parallel, then have a blind judge compare. Optional effort first, default medium. |
 | `/repo-context` | Scan repos in `~/Developer/` and write per-repo context files to `~/.claude/repo-context/` |
 
 **Vendor skills** (git submodules under `agentic/vendor/`): `swift-concurrency-skill`,
