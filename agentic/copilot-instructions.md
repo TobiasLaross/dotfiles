@@ -139,34 +139,23 @@ they can keep working while an agent builds something else.
 change cannot break a build, a test run, or a deploy:
 
 - prose-only edits: README, docs, a code comment, a typo, a rule in a CLAUDE.md
+- a version bump, with the files the release process requires alongside it (What's New, a
+  release fixture)
 - a value in a config or data file with no code path behind it
 - anything the user explicitly says to push straight to `main`
 
+Docs and version bumps go straight to `main` in every repo.
+
 If it touches code, a test, a schema, a dependency, or a pipeline, it gets a
 worktree and a PR however few lines it is. When in doubt, branch: a needless PR
-costs a minute, and a bad push to the `main` of a repo that deploys on push —
-`laross-se` does — costs an outage. Don't ask permission to branch; do ask before
-pushing to `main` when it is not clearly one of the three cases above.
+costs a minute, and a bad push to the `main` of a repo that deploys on push
+costs an outage. Don't ask permission to branch; do ask before
+pushing to `main` when it is not clearly one of the cases above.
 
-**`app-promos` is the opposite: commit and push straight to `main`.** It holds the
-Remotion source for the apps' promo videos (`~/Developer/personal/app-promos`), and
-nothing builds, tests or deploys from it, so it needs no worktree and no PR.
-
-**No exception at all for lilium, trillium, and logger.** Never commit on `main`
-of `~/Developer/personal/lilium`, `~/Developer/personal/trillium`, or
-`~/Developer/personal/logger` — not even for the small things listed above. `lilium` and
-`trillium` host the production iOS app and its backend; `logger` is the always-on log
-dashboard the user runs locally. A half-finished change on their `main` is the failure
-this whole rule exists to prevent.
-
-**terra-ios allows docs only on `main`.** Markdown and docs (`docs/`, `docs/app-store/`,
-a CLAUDE.md) may be committed and pushed straight to `main` of
-`~/Developer/personal/terra-ios`, as its own CLAUDE.md says. Everything else, config
-values included, goes through a worktree and a PR.
-
-Some repos say this for themselves — gto-poker-backend's own CLAUDE.md mandates
-worktree → PR and forbids committing on `main`. A repo-level rule is never looser
-than this one; where it is stricter, it wins.
+A repo's own CLAUDE.md can loosen or tighten the rest of this for its `main` (one may allow
+small fixes, another may forbid even config values), and where it does, it wins. Docs and
+version bumps stay allowed everywhere. Rules for one repo live in that repo's CLAUDE.md, never
+here.
 
 **Ad-hoc worktrees have no `/feature-done` to clean them up.** When you
 open a PR from one of these manually-created worktrees, end that turn with
@@ -366,6 +355,13 @@ This holds even when the surrounding code is Yoda-style. Matching local style is
 usually right, but not here: the reviewer wants new lines in the correct order
 regardless of their neighbours. Leave the existing lines alone unless the ticket
 is about them.
+
+### Pages over sheets
+
+In every app, a screen the player reaches by tapping through (a form, a settings page, a full-height explainer or stats
+page) is pushed onto the navigation stack with a back button, not shown as a sheet or popup with Cancel or Done. A sheet
+is for a quick ask or pick, a half-height panel that keeps the screen under it in view, or a flow with no stack to push
+onto (a push notification, a link, the end of a full-screen play). When a sheet is the wrong choice, move it.
 
 ### Swift review
 
