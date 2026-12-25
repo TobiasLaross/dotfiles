@@ -95,8 +95,10 @@ buttons are the usual offenders (e.g. a `trash` button in a 30×40 frame).
 - Fix: enlarge the frame, or keep the glyph small but expand the hit area with
   `.frame(minWidth: 44, minHeight: 44)` plus `.contentShape(Rectangle())` so the whole
   area is tappable. Put both inside the button's `label:`.
-- Also check `.buttonStyle(.plain)`: only the label is tappable, so a one-line text row can be about
-  24pt tall with dead padding around it, and there is no small frame in the code to give it away.
+- A `.buttonStyle(.plain)` button outside a `List` is tappable only on its label, so a one-line text
+  button can be well under 44pt with no small frame in the code to give it away. Inside a `List` this
+  is not a finding: the whole row takes the tap, padding included (measured in Lilium on iOS 27.2).
+  Measure on the simulator before reporting a height you only estimated.
 
 ---
 
