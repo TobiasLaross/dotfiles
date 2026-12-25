@@ -142,10 +142,14 @@ def gather_paths(args):
                 capture_output=True, text=True, check=True,
             ).stdout
             extra = subprocess.run(
-                ["git", "diff", "--name-only", "--diff-filter=d"],
+                ["git", "diff", "--name-only", "--diff-filter=d", "HEAD"],
                 capture_output=True, text=True, check=True,
             ).stdout
-            names = set((out + extra).split())
+            untracked = subprocess.run(
+                ["git", "ls-files", "--others", "--exclude-standard"],
+                capture_output=True, text=True, check=True,
+            ).stdout
+            names = set((out + extra + untracked).splitlines())
             return [Path(name) for name in names if name.endswith(".swift")]
         except subprocess.CalledProcessError:
             print("git diff failed — are you in a repo with origin/main?", file=sys.stderr)

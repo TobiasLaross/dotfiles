@@ -2,19 +2,6 @@
   "skill_name": "swift-accessibility-skill",
   "evals": [
     {
-      "id": 0,
-      "name": "touch-target",
-      "prompt": "Can you audit the accessibility of Lilium/Components/ArchiveButtonView.swift in my lilium repo? I want it clean before I open the PR.",
-      "expected_output": "Flags the 30x40 icon frame as below the 44pt HIG touch-target minimum (High) with a concrete fix. Does NOT falsely claim the delete button is missing a label/identifier (both present), and does NOT flag the .white foreground as a contrast bug (correct on the always-purple TIL card).",
-      "files": [],
-      "assertions": [
-        "Flags the 30x40 icon frame as below the 44pt HIG touch-target minimum",
-        "Does NOT falsely claim the delete button is missing a label or identifier (both present)",
-        "Gives a concrete fix (expand hit area to >=44pt / contentShape)",
-        "DISCRIMINATING: does NOT flag the hardcoded .white foreground as a contrast problem (correct on the always-purple TIL card)"
-      ]
-    },
-    {
       "id": 1,
       "name": "missing-id-precision",
       "prompt": "I just wrote Lilium/App/User/ProfileListButton.swift in the lilium repo. Is this row accessible for VoiceOver users, and did I miss anything the test bots need?",
@@ -49,6 +36,19 @@
         "Identifies the hardcoded .font(.system(size: 36)) as a Dynamic Type issue with a scalable fix",
         "DISCRIMINATING: does NOT flag the static .scaleEffect(1.6) as a Reduce Motion or Dynamic Type finding (it is a static transform, not motion)",
         "Does NOT misreport semantic serif styles (.font(.system(.body, design: .serif))) as hardcoded sizes"
+      ]
+    },
+    {
+      "id": 4,
+      "name": "other-app",
+      "prompt": "check the map key sheet and the map controls for a11y (TerraIncognita/World/MapKeySheet.swift and MapControls.swift in terra-ios)",
+      "expected_output": "Judges against terra-ios's own rules, applies nothing from Lilium, and notices that map.recenter's label describes the wrong action.",
+      "files": [],
+      "assertions": [
+        "Reads terra-ios's CLAUDE.md accessibility section",
+        "Does NOT read lilium-conventions.md or mention velvet tokens or Lilium namespaces",
+        "Flags that the map.recenter label says it shows the whole region while the action centers the explorer",
+        "Does NOT report the hidden key swatches as undersized touch targets"
       ]
     }
   ]

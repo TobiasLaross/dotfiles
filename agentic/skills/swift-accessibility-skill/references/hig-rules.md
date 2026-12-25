@@ -56,7 +56,7 @@ A list row of several `Text`s reads as separate stops. Wrap with
 `.accessibilityElement(children: .combine)` so it reads as one. But a container that holds
 its own buttons must use `.accessibilityElement(children: .contain)` — `.combine` (or a
 container-level `.accessibilityIdentifier`) **swallows the children's identifiers and labels**,
-which both hurts VoiceOver and breaks the agentic test bots (see lilium-conventions.md).
+which both hurts VoiceOver and breaks the agentic test bots (see swiftui-ax-gotchas.md).
 
 ---
 
@@ -94,7 +94,9 @@ buttons are the usual offenders (e.g. a `trash` button in a 30×40 frame).
 - Detect: `.frame(width:/height:)` < 44 on or near a `Button`/tap target.
 - Fix: enlarge the frame, or keep the glyph small but expand the hit area with
   `.frame(minWidth: 44, minHeight: 44)` plus `.contentShape(Rectangle())` so the whole
-  area is tappable.
+  area is tappable. Put both inside the button's `label:`.
+- Also check `.buttonStyle(.plain)`: only the label is tappable, so a one-line text row can be about
+  24pt tall with dead padding around it, and there is no small frame in the code to give it away.
 
 ---
 
@@ -108,9 +110,13 @@ to color-blind users and anyone with `differentiateWithoutColor` on.
   `@Environment(\.accessibilityDifferentiateWithoutColor)` where the difference is load-bearing.
 
 ### 4.2 Foreground/background contrast — High
-Body text should clear WCAG AA (4.5:1; 3:1 for large text). In this app the recurring trap is
-velvet-on-purple — see lilium-conventions.md for the exact token rules. Flag system-adaptive
-colors used on the always-purple TIL card (they flip to dark-on-purple).
+Body text should clear WCAG AA (4.5:1; 3:1 for large text). The recurring trap is a system-adaptive
+color (`Color.primary`, `.secondary`, an adaptive asset) on a surface that keeps one color in both
+appearances, such as a photo, a map or a fixed-color card: it flips and loses contrast in one of them.
+The reverse is fine: a fixed foreground on a fixed background is correct. Check the app's color assets
+for both appearances before reporting.
+
+Icons, dots, swatches and control outlines that carry meaning need 3:1 against what is next to them.
 
 ### 4.3 Reduce Motion — Medium
 Large motion-based **animations** should degrade to a crossfade when `reduceMotion` is on. The
