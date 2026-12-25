@@ -148,15 +148,9 @@ opencode auto-discovers skills from `~/.claude/skills/` (it scans `~/.claude` fo
 
 | Skill | Description |
 |-------|-------------|
-| `/feature-plan` | Discovery Q&A, draft story with subagent-reviewed acceptance criteria — entry point for the auto flow |
-| `/feature-implement` | Implement directly from story.md (a step of the auto flow, also usable alone) |
 | `/feature-lite` | Confirm the story, run discovery Q&A, then implement in the session. No feature folder, criteria or review pass. |
-| `/feature-auto` | End-to-end autonomous flow: plan (interactive story + Q&A) → implement → review/fix → lint/tests/coverage → PRs. Skips `/feature-done`. |
-| `/feature-code-review` | Review implemented feature code, delegates to /review-code |
-| `/feature-code-fix` | Apply fixes from review findings, mark criteria as reviewed |
-| `/feature-done` | Verify criteria complete, move to `done/` |
 | `/review-plan` | Review an implementation plan against the code with 3 reviewers in parallel, then update the plan |
-| `/review-code` | Review any code from 3 perspectives in parallel (cold, contextual, pattern) |
+| `/label-burndown` | Build, merge and close every open issue with a label, with one background agent per group of issues |
 | `/second-opinion` | Ask Opus and Fable the same decision in parallel, then have a blind judge compare. Optional effort first, default medium. |
 | `/repo-context` | Scan repos in `~/Developer/` and write per-repo context files to `~/.claude/repo-context/` |
 
@@ -164,27 +158,18 @@ opencode auto-discovers skills from `~/.claude/skills/` (it scans `~/.claude` fo
 `swiftui-skill`, `swift-testing-skill` — also symlinked into `~/.claude/skills/`.
 
 **Global instructions** (`agentic/CLAUDE.md`) define:
-- Shared planning via `/feature-plan` (discovery, story with subagent-reviewed acceptance criteria)
-- Two flows: auto (plan-to-PR orchestrated from the current session, skips
-  `/feature-done`) and lite (story and Q&A, then straight to code)
-- Feature lifecycle under `~/.claude/features/` (active → `done/`)
-- Git worktrees for feature isolation (optional, offered during `/feature-plan`)
+- One feature flow, `/feature-lite` (story and Q&A, then straight to code)
+- Git worktrees and a PR for every code change
 - Repo context workflow: read `~/.claude/repo-context/<repo>.md` before source code
 - Work repos live in `~/Developer/work/`; personal repos in `~/Developer/personal/`
 
 #### Git worktrees
 
-`/feature-plan` offers to create git worktrees so the user can keep working on
-the main branch while an agent implements a feature in isolated directories.
-Worktrees are siblings of the original repo, named `<repo>--<feature-name>`
+Code changes happen in git worktrees, so the user can keep working on the main
+branch while an agent builds in an isolated directory. Worktrees are siblings of the original repo, named `<repo>--<feature-name>`
 (e.g. `my-app--user-avatar-upload`). The sessionizer picks them up as separate
 fzf entries and tmux sessions. When the feature involves multiple repos, a
 worktree is created for each one.
-
-When used, `story.md` records `> Worktree: true`, `> Worktree source:`, and
-`> Branch:`. `/feature-implement`
-detects these lines and skips branch creation. `/feature-done` cleans up:
-removes the git worktree, deletes the directory, and kills the tmux session.
 
 ### Other files
 

@@ -4,7 +4,7 @@ description: >-
   Reviews an implementation plan against the real code before anything is built, with 3 reviewers in parallel:
   feasibility and performance, architecture and existing patterns, and failure cases (security, abuse, edge cases worth
   testing). Returns one merged list of findings, most severe first, and updates the plan. Use when asked to review,
-  check or poke holes in a plan. For code that is already written, use /review-code.
+  check or poke holes in a plan. For code that is already written, use /code-review.
 argument-hint: "[plan file, or a description of the plan]"
 allowed-tools: Read, Grep, Glob, Bash, Edit, Agent
 ---

@@ -1,30 +1,23 @@
 ---
 name: feature-lite
 description: >-
-  Pin down a feature's user story, run a discovery Q&A where every question comes with a recommended answer, then
-  implement it directly in this session. It is the two parts of the full feature flow that carry their weight (agreeing
-  what is being built, and surfacing the edge cases before code exists) without the tracked-feature ceremony: no feature
-  folder, no story.md or design.md, no acceptance criteria, no subagent review pass, no /feature-implement hand-off.
-  Use this whenever the user says "feature-lite", or asks to skip the feature flow / the story file / the acceptance
-  criteria but still wants the story confirmed and the questions asked first. Also reach for it when a "just build X"
-  request is broad enough that a wrong reading would cost real work, and the user clearly wants to be coding in minutes
-  rather than reviewing a plan document.
+  Pin down a feature's user story, run a discovery Q&A where every question comes with a recommended answer, then build
+  it in this session. It writes no story file, acceptance criteria or feature folder: the PR description holds the
+  decisions. Use this when the user says "feature-lite", or asks for the story to be confirmed and the questions asked
+  before anything is built.
 ---
 
 # Feature Lite
 
 Two gates, then build it.
 
-The full `/feature-plan` flow produces a tracked feature: a folder, a story file, acceptance criteria, a review
-subagent, a hand-off to a separate implementation skill. That machinery earns its keep when work spans sessions or
-agents. When one session is going to plan and build the thing start to finish, most of it is overhead, and the parts
-that were actually load-bearing are these two:
+The two parts of feature planning that earn their time are:
 
 1. **Agreeing on the user story**, so you build the feature they meant.
 2. **A discovery Q&A with recommended answers**, so the edge cases get decided by the person who owns the product
    rather than guessed at by you, at the only moment when changing the answer is still free.
 
-Everything else is bookkeeping for a lifecycle this flow does not have.
+Skip everything else: no feature folder, story file, acceptance criteria or hand-off to another skill.
 
 ## The two gates are not optional
 
@@ -140,10 +133,3 @@ losing anything that mattered.
 
 If discovery turned up work the user deliberately excluded, say so at the end and offer to file it, rather than quietly
 building it or quietly dropping it.
-
-## When to reach for the full flow instead
-
-Point the user at `/feature-plan` and its downstream skills when the work is going to outlive this session: several
-agents on it in parallel, a build spanning days, a stakeholder who reviews criteria before code, or a feature big enough
-that "implement it" is not one sitting. The tracked lifecycle exists for those, and this skill is not a replacement for
-it. Say so plainly rather than half-tracking the work.

@@ -93,14 +93,11 @@ has not asked yet. A proposal that spends a paragraph on a rejected option has b
 
 ## Feature Tracking
 
-`/feature-auto` (plan to PR, hands-off) and `/feature-lite` (story and Q&A, then build in this session) are the two
-feature flows. Each skill carries its own process, files and checkbox rules, so none of that is repeated here.
+`/feature-lite` (story and Q&A, then build in this session) is the only feature flow. **It is not a default.** Start or
+suggest it only when the user invokes it by name. "Build it" means a worktree, the code and a PR, however big the work is.
 
-**Neither flow is a default.** Start or suggest a feature skill only when the user invokes it by name. "Build it" means
-a worktree, the code and a PR, however big the work is.
-
-Feature folders live in `~/.claude/features/<name>/` (archived ones in `done/`), created only by `/feature-plan`. When
-one exists, its `story.md` and `design.md` are the context to resume from.
+`~/.claude/features/<name>/` (archived ones in `done/`) holds folders from an older flow. Nothing creates new ones, but
+when one exists, its `story.md` and `design.md` are the context to resume from.
 
 ### Git worktrees
 
@@ -123,7 +120,7 @@ changes or is on another branch, leave it untouched and tell the user.
 
 **Every change runs in a worktree on its own branch and ends in a PR.** That is
 the default for all repos under `~/Developer/work/` and `~/Developer/personal/`,
-whether or not a `/feature-plan` sits behind it — a one-line bug fix included.
+a one-line bug fix included.
 Create the worktree before the first edit, not after:
 
 ```sh
@@ -157,8 +154,7 @@ small fixes, another may forbid even config values), and where it does, it wins.
 version bumps stay allowed everywhere. Rules for one repo live in that repo's CLAUDE.md, never
 here.
 
-**Ad-hoc worktrees have no `/feature-done` to clean them up.** When you
-open a PR from one of these manually-created worktrees, end that turn with
+**Nothing cleans up a worktree on its own.** When you open a PR from one, end that turn with
 a reminder along the lines of *"PR is up — let me know when it's merged
 and I'll delete the worktree."* That puts the cleanup on the user's radar
 without nagging.
@@ -181,7 +177,7 @@ git -C <worktree-path> status --porcelain
 
 If anything is uncommitted, stop and ask — the diff is unrecoverable
 once the worktree is removed. Only when the PR is MERGED *and* the
-worktree is clean, run the cleanup (mirrors `/feature-done` Step 4b):
+worktree is clean, run the cleanup:
 
 ```sh
 git -C ~/Developer/<side>/<repo> worktree remove <worktree-path>
@@ -369,6 +365,8 @@ Every iOS or macOS repo runs `/swift-safety` on any diff that carries `.swift`, 
 PR that the repo's own review gate guards, alongside whatever Swift review skills that repo lists. It
 covers swallowed errors, retain cycles, hidden enum cases, iOS security and stray `print()`, which the
 third-party Swift skills don't. A repo that lists no Swift review skills still runs it.
+
+When the diff adds or changes Swift Testing code (`@Test`, `@Suite`, `#expect`), run `/swift-testing-pro` on it as well.
 
 ### Copy review
 
