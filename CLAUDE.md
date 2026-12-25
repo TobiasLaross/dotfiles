@@ -155,7 +155,7 @@ opencode auto-discovers skills from `~/.claude/skills/` (it scans `~/.claude` fo
 | `/feature-code-review` | Review implemented feature code, delegates to /review-code |
 | `/feature-code-fix` | Apply fixes from review findings, mark criteria as reviewed |
 | `/feature-done` | Verify criteria complete, move to `done/` |
-| `/review-plan` | Review an implementation plan from 6 perspectives in parallel |
+| `/review-plan` | Review an implementation plan against the code with 3 reviewers in parallel, then update the plan |
 | `/review-code` | Review any code from 3 perspectives in parallel (cold, contextual, pattern) |
 | `/bugfix` | Investigate a bug, write a failing test, implement and review a fix |
 | `/explain-code` | Explain code with diagrams and analogies |

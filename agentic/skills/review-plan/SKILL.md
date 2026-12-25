@@ -1,108 +1,108 @@
 ---
 name: review-plan
-description: Reviews an implementation plan from 6 perspectives in parallel — technical feasibility, security, performance & scalability, maintainability & architecture, test coverage, and design pattern consistency. Use when asked to review a plan.
-argument-hint: [implementation plan]
-disable-model-invocation: false
-allowed-tools: Read, Grep, Glob, Bash
+description: >-
+  Reviews an implementation plan against the real code before anything is built, with 3 reviewers in parallel:
+  feasibility and performance, architecture and existing patterns, and failure cases (security, abuse, edge cases worth
+  testing). Returns one merged list of findings, most severe first, and updates the plan. Use when asked to review,
+  check or poke holes in a plan. For code that is already written, use /review-code.
+argument-hint: "[plan file, or a description of the plan]"
+allowed-tools: Read, Grep, Glob, Bash, Edit, Agent
 ---
 
-Review the following implementation plan. Follow these steps exactly:
+# Plan review
 
-**Step 1 — Gather context**
-Collect the following before launching agents:
+Arguments: $ARGUMENTS
 
-- **The plan:** Use `$ARGUMENTS` if provided, otherwise extract the most recent implementation plan from conversation. If none found, ask the user and stop.
-- **Tech stack:** Read `package.json`, `pyproject.toml`, `build.gradle`, `*.csproj`, `Cargo.toml`, `go.mod`, or equivalent to identify language, framework, and key dependencies. Fall back to scanning file extensions if no manifest found.
-- **Base branch:** Run `git symbolic-ref refs/remotes/origin/HEAD 2>/dev/null | sed 's|refs/remotes/origin/||'` to detect whether the project uses main, master, develop, or another base branch.
-- **Project structure:** Run `git ls-files | head -80` to get an overview of the codebase layout.
+The findings that change a plan come from checking its claims against the code: a gate that lives in two repos, a
+timestamp nobody stores, a written rule the plan reverses. General advice that would fit any plan is noise.
 
-Store all of this. You will inject it into each sub-agent prompt.
+## 1. Write one brief
 
-**Step 2 — Launch 6 sub-agents in parallel**
-Call the Agent tool exactly 6 times in the same response. Do NOT wait for one to finish before launching the next. Replace placeholders with actual content from Step 1.
+Find the plan: the file or text in the arguments, otherwise the latest plan in this conversation. If there is none, ask
+and stop.
 
-Agent 1 — Technical Feasibility:
-"Review the following implementation plan for technical correctness and feasibility. Focus on: missing or incorrect dependencies, wrong assumptions about APIs/libraries, implementation gaps, steps that are technically unsound or unrealistic, and anything that simply won't work as described. Be specific and cite the relevant parts of the plan. Use severity flags CRITICAL / HIGH / LOW on each finding.\n\nTech stack: [TECH_STACK]\nProject structure overview:\n[PROJECT_STRUCTURE]\n\nPlan:\n[PLAN]"
+Look at the code just enough to point the reviewers at it, then write a brief to a file in the session scratchpad:
 
-Agent 2 — Security:
-"Review the following implementation plan for security risks. Focus on: authentication and authorization gaps, input validation and injection risks (SQL, XSS, command injection, etc.), sensitive data exposure, insecure defaults, missing rate limiting or abuse vectors, and anything that introduces a security vulnerability. Be specific and cite the relevant parts of the plan. Use severity flags CRITICAL / HIGH / LOW on each finding.\n\nTech stack: [TECH_STACK]\n\nPlan:\n[PLAN]"
+- **Plan:** the full text, unedited, or the path if it is a file. Number the steps if they aren't numbered.
+- **Repos:** the absolute path of every repo the plan touches or depends on, each with its stack in one line. Include a
+  sibling that shares data or rules with the changed one, even if the plan doesn't mention it.
+- **Conventions:** paths to each repo's `CLAUDE.md`, its ADRs or design docs, and `~/.claude/repo-context/<repo>.md`,
+  where they exist.
+- **Starting points:** the files and symbols the plan depends on, marked "verify, don't trust".
+- **Scale and constraints:** number of users, released clients that can't be updated, anything the user has ruled out.
+  Reviewers need this to judge severity.
 
-Agent 3 — Performance & Scalability:
-"Review the following implementation plan for performance and scalability concerns. Focus on: algorithmic inefficiencies (O(n²) etc.), N+1 query patterns, missing indexes or caching, blocking operations that should be async, resource leaks, and steps that will break under load. Be specific and cite the relevant parts of the plan. Use severity flags CRITICAL / HIGH / LOW on each finding.\n\nTech stack: [TECH_STACK]\n\nPlan:\n[PLAN]"
+Leave out your own opinion of the plan and any problem you already suspect. Keep those to compare with the findings.
 
-Agent 4 — Maintainability & Architecture:
-"Review the following implementation plan for maintainability and architectural quality. Focus on: violations of separation of concerns, tight coupling, poor testability, missing abstractions or over-engineering, naming and code organization issues, and anything that will make the codebase hard to change later. Be specific and cite the relevant parts of the plan. Use severity flags CRITICAL / HIGH / LOW on each finding.\n\nTech stack: [TECH_STACK]\nProject structure overview:\n[PROJECT_STRUCTURE]\n\nPlan:\n[PLAN]"
+## 2. Start 3 reviewers in parallel
 
-Agent 5 — Test Coverage:
-"Analyze the following implementation plan and produce a comprehensive test plan. Identify what tests are needed to cover both the main flow and edge cases. Structure your output as two sections:\n\n1. **Main Flow Tests** — the happy path scenarios that must work for the feature to be considered complete. For each test, describe: what it tests, the input/setup, and the expected outcome.\n\n2. **Edge Case Tests** — boundary conditions, error states, unexpected inputs, concurrency issues, and failure modes. For each test, describe: what edge case it covers, why it matters, and how to trigger it.\n\nBe specific and tie each test back to the relevant part of the plan.\n\nTech stack: [TECH_STACK]\n\nPlan:\n[PLAN]"
+Start all three in a single message with the Agent tool, `subagent_type: "general-purpose"`. Give each the shared prompt
+followed by its own focus.
 
-Agent 6 — Design Pattern Consistency:
-"You are reviewing whether an implementation plan aligns with the established design patterns in this codebase. You have access to the filesystem.\n\n1. Detect the current repo name from the working directory path.\n2. Check whether a pre-built context file exists: `cat ~/.claude/repo-context/<repo-name>.md 2>/dev/null`. If it exists, read the '## Design patterns' section — it lists canonical patterns per area and resolves any conflicts between old and new approaches. Use this as your primary source of truth for what patterns new code should follow.\n3. Read the project structure overview to identify where similar features live.\n4. Use Glob and Grep to find 2-4 existing features that are similar in nature to what the plan describes.\n5. Read those files to confirm the patterns match what the context file describes (or to discover patterns if no context file exists).\n6. Compare the plan against those patterns and flag any deviations — places where the plan would introduce a different design pattern than what the rest of the codebase uses. If the context file named a canonical pattern for an area the plan touches, flag any deviation from that canonical pattern as HIGH or CRITICAL.\n\nUse severity flags CRITICAL / HIGH / LOW. CRITICAL means the deviation would make this feature feel foreign to the rest of the codebase and create long-term inconsistency. LOW means a minor style difference.\n\nBase branch: [BASE_BRANCH]\nTech stack: [TECH_STACK]\nProject structure overview:\n[PROJECT_STRUCTURE]\n\nPlan:\n[PLAN]"
+Shared prompt:
 
-**Step 3 — Synthesize findings**
-After all 6 agents return their results, present everything in this format:
+> Read the brief at <absolute path>, then review its plan. Check the plan's claims and assumptions by reading the code,
+> including every repo the brief lists. This is read-only work: do not edit files, build, run tests, create branches or
+> start subagents.
+>
+> Report only what would change the plan. For each finding give: a severity, the plan step it concerns, what goes wrong,
+> the `file:line` that shows it, and the change you would make to the plan. Say so when something is inferred rather than
+> read. Judge severity at the scale in the brief:
+>
+> - CRITICAL: the plan fails its goal, or causes data loss, a security hole or an outage
+> - HIGH: a real problem that is much cheaper to fix in the plan than in the code
+> - LOW: worth knowing, fine to settle while building
+>
+> Most severe first, under 500 words. If there is little to find, say so instead of padding.
+>
+> Your focus:
 
----
+Focus 1, **feasibility and performance**:
 
-## Plan Review
+> Will this work as described? Look for wrong assumptions about the code, APIs or libraries, missing steps, data the plan
+> needs that nothing stores, other places that read or compute the same thing, and rollout order across repos and
+> already released clients. Then check cost at the brief's scale: repeated queries, missing indexes, work on the main
+> thread.
 
-Severity flags:
-- **CRITICAL:** must fix before implementation — blocks success or causes serious harm
-- **HIGH:** significant concern — should be addressed before or early in implementation
-- **LOW:** worth noting — can be addressed later or is a minor improvement
+Focus 2, **architecture and existing patterns**:
 
-### Technical Feasibility
-[Agent 1 findings — bullet points with severity flags]
+> Does this fit the codebase? Read the conventions in the brief, then find 2 to 4 existing features like this one and
+> compare. Look for documented rules or decisions the plan reverses without saying so, existing mechanisms it should
+> reuse, existing names or types it would overload with a second meaning, logic put in the wrong layer or repo, and
+> abstractions it doesn't need.
 
-### Security
-[Agent 2 findings — bullet points with severity flags]
+Focus 3, **failure cases**:
 
-### Performance & Scalability
-[Agent 3 findings — bullet points with severity flags]
+> How does this break or get abused? Look for missing authorization, untrusted input, exposed data and ways around a
+> limit or paywall. For every rule the plan adds, check where it is enforced: if only the client does it, say what the
+> server still accepts from an old or modified client, even if the plan calls that gap acceptable. Then walk through the
+> states the plan doesn't mention: unknown or not yet loaded, offline, a second device, reinstall, an old client,
+> repeated or reversed transitions, boundary times, partial failure. Report the ones the plan gets wrong. End with up to
+> 8 tests that matter most, one line each: the setup and the expected result.
 
-### Maintainability & Architecture
-[Agent 4 findings — bullet points with severity flags]
+Wait for all three. If one fails, retry it once. If it fails again, say which focus is missing from the review.
 
-### Test Coverage
-#### Main Flow Tests
-[Agent 5 main flow tests — numbered list with description, setup, and expected outcome]
+## 3. Merge
 
-#### Edge Cases
-[Agent 5 edge case tests — numbered list with description, why it matters, how to trigger it]
+- Combine findings with the same cause into one, and keep the clearest `file:line`.
+- Check the code yourself for every CRITICAL, and wherever two reviewers disagree. Drop what doesn't hold up.
+- Correct severities that don't fit the scale in the brief.
 
-### Design Pattern Consistency
-[Agent 6 findings — bullet points with severity flags, referencing specific existing files as examples]
+## 4. Update the plan
 
-### Summary
-**Overall assessment:** [1-2 sentences on whether the plan is ready to implement]
+Work each finding into the plan unless it is wrong, not worth its cost, or needs a decision from the user. Add the tests
+that matter to the plan too.
 
-**Top concerns to address before starting:**
-1. [Most critical issue]
-2. [Second most critical issue]
-3. [Third — if applicable]
+If the plan is a file, edit it. If it only exists in the conversation, show the updated plan after the report. A change
+to what the product does, or to something the user has already decided, is theirs to make: ask, don't edit it in.
 
-**Safe to proceed with:** [aspects that are solid]
+## 5. Report
 
----
+1. **Verdict:** ready to build, ready with the changes made, or needs a rethink, and why in a sentence or two.
+2. **Findings:** one list, most severe first. One or two lines each: severity, the problem, `file:line`, and what changed
+   in the plan. Group the LOW ones into a single line.
+3. **Rejected:** only findings you left out of the plan on purpose, with the reason. A rejected CRITICAL goes first, in
+   bold, since the user is accepting that risk.
+4. **Your call:** the decisions the user has to make, each with your recommendation.
 
-**Step 4 — Update the plan**
-Go through every finding from all 6 agents and decide for each one:
-
-- **Apply it** — incorporate the fix or addition into the updated plan
-- **Reject it** — leave the plan unchanged, but provide an explicit argument for why
-
-Present the updated plan in full, followed by a changelog:
-
-## Updated Plan
-
-[Full updated plan text with all accepted changes incorporated]
-
-## Changelog
-
-| Finding | Decision | Rationale |
-|---|---|---|
-| [brief description] | Applied / Rejected | [why] |
-
----
-
-> **CRITICAL WARNING:** If any CRITICAL finding was **Rejected** in the changelog above, highlight it here explicitly before the user proceeds to implementation. The user must consciously acknowledge they are accepting a known critical risk.
+Leave out empty parts. Do not start building: the user gives the go-ahead.
