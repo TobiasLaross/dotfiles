@@ -319,6 +319,13 @@ usually right, but not here: the reviewer wants new lines in the correct order
 regardless of their neighbours. Leave the existing lines alone unless the ticket
 is about them.
 
+### Pages over sheets
+
+In every app, a screen the player reaches by tapping through (a form, a settings page, a full-height explainer or stats
+page) is pushed onto the navigation stack with a back button, not shown as a sheet or popup with Cancel or Done. A sheet
+is for a quick ask or pick, a half-height panel that keeps the screen under it in view, or a flow with no stack to push
+onto (a push notification, a link, the end of a full-screen play). When a sheet is the wrong choice, move it.
+
 ### Swift review
 
 Every iOS or macOS repo runs `/swift-safety` on any diff that carries `.swift`, before the commit or
