@@ -284,3 +284,14 @@ run = 'layout floating'
 [mode.service.binding]
     esc = ['reload-config', 'mode main']
     r = ['flatten-workspace-tree', 'mode main'] # reset layout
+
+# Godot's game windows float at their own size, on workspace 5: tiled, a still or film of a game comes out half a screen wide
+# By name, not app id: a game started from the godot binary has no bundle id
+[[on-window-detected]]
+if.app-name-regex-substring = 'godot'
+run = ['layout floating', 'move-node-to-workspace 5']
+
+# Steam the same way
+[[on-window-detected]]
+if.app-id = 'com.valvesoftware.steam'
+run = ['layout floating', 'move-node-to-workspace 5']
