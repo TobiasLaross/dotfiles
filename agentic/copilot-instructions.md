@@ -218,9 +218,21 @@ still on the PR's head commit is the only kind that needs a manual re-run.
 
 #### One commit before the PR, new commits after
 
-Until a PR is open, a branch carries a single commit: fold follow-up changes into it with `--amend` (or a soft
-reset and recommit) and `--force-with-lease` if it was already pushed. Once the PR is open, every fix goes in a new
+Until a PR is open, a branch carries a single commit: fold follow-up changes into it with `--amend` (or the soft
+reset below) and `--force-with-lease` if it was already pushed. Once the PR is open, every fix goes in a new
 commit on top, so reviewers can see what changed since they last looked.
+
+Squash to where the branch started, never to `origin/main` itself. All worktrees share that ref, so another session's
+fetch can have moved it, and a soft reset to it then commits the old files on top: whatever landed in between is
+silently undone.
+
+```sh
+git reset --soft $(git merge-base HEAD origin/main)
+git commit
+git rebase origin/main
+```
+
+Before every push, look at `git diff --stat origin/main...HEAD`: only your own files may be in it.
 
 To pick up `main`, rebase the branch onto `origin/main` and push with `--force-with-lease`. Never merge `main` into a
 branch: PRs land as squash merges, and a merge commit only clutters the PR. For stacked PRs, once the lower PR lands,
