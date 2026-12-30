@@ -1,4 +1,4 @@
 export PERSONAL="$HOME/Developer/personal"
 export WORK="$HOME/Developer/work"
 export DOTFILES="$HOME/dotfiles"
-. "$HOME/.cargo/env"
+[ -f "$HOME/.cargo/env" ] && . "$HOME/.cargo/env"
